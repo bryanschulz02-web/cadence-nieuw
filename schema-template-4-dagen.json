@@ -1,0 +1,407 @@
+{
+ "naam": "Schema Naam",
+ "gebruiker": "Naam",
+ "weken": 12,
+ "belasting": [
+  "h",
+  "h",
+  "r",
+  "h",
+  "h",
+  "r",
+  "r"
+ ],
+ "rust": {
+  "activiteit": "Rustige wandeling of stretchen",
+  "focus": "Herstel"
+ },
+ "cardio": [],
+ "kracht": [
+  {
+   "id": "k-1",
+   "day": 0,
+   "when": "Ochtend",
+   "title": "Training 1",
+   "sub": "Spiergroepen of focus",
+   "dur": "45–60 min",
+   "pre": "Warming-up: 5 min fietsen of roeien + 2 opwarmsets op lichte belasting.",
+   "blocks": [
+    {
+     "t": "Hoofdwerk",
+     "n": "Opmerking bij dit blok (mag leeg).",
+     "ex": [
+      [
+       "1",
+       "Oefening 1",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "2",
+       "Oefening 2",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "3",
+       "Oefening 3",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "4",
+       "Oefening 4",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "5",
+       "Oefening 5",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      {
+       "ss": [
+        [
+         "6a",
+         "Superset oefening A",
+         "Label",
+         "2",
+         "10–12",
+         "RIR 1",
+         "30 sec",
+         "Direct door naar 6b"
+        ],
+        [
+         "6b",
+         "Superset oefening B",
+         "Label",
+         "2",
+         "10–12",
+         "RIR 1",
+         "90 sec",
+         ""
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "k-2",
+   "day": 1,
+   "when": "Ochtend",
+   "title": "Training 2",
+   "sub": "Spiergroepen of focus",
+   "dur": "45–60 min",
+   "pre": "Warming-up: 5 min fietsen of roeien + 2 opwarmsets op lichte belasting.",
+   "blocks": [
+    {
+     "t": "Hoofdwerk",
+     "n": "Opmerking bij dit blok (mag leeg).",
+     "ex": [
+      [
+       "1",
+       "Oefening 1",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "2",
+       "Oefening 2",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "3",
+       "Oefening 3",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "4",
+       "Oefening 4",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "5",
+       "Oefening 5",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      {
+       "ss": [
+        [
+         "6a",
+         "Superset oefening A",
+         "Label",
+         "2",
+         "10–12",
+         "RIR 1",
+         "30 sec",
+         "Direct door naar 6b"
+        ],
+        [
+         "6b",
+         "Superset oefening B",
+         "Label",
+         "2",
+         "10–12",
+         "RIR 1",
+         "90 sec",
+         ""
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "k-3",
+   "day": 3,
+   "when": "Ochtend",
+   "title": "Training 3",
+   "sub": "Spiergroepen of focus",
+   "dur": "45–60 min",
+   "pre": "Warming-up: 5 min fietsen of roeien + 2 opwarmsets op lichte belasting.",
+   "blocks": [
+    {
+     "t": "Hoofdwerk",
+     "n": "Opmerking bij dit blok (mag leeg).",
+     "ex": [
+      [
+       "1",
+       "Oefening 1",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "2",
+       "Oefening 2",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "3",
+       "Oefening 3",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "4",
+       "Oefening 4",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "5",
+       "Oefening 5",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      {
+       "ss": [
+        [
+         "6a",
+         "Superset oefening A",
+         "Label",
+         "2",
+         "10–12",
+         "RIR 1",
+         "30 sec",
+         "Direct door naar 6b"
+        ],
+        [
+         "6b",
+         "Superset oefening B",
+         "Label",
+         "2",
+         "10–12",
+         "RIR 1",
+         "90 sec",
+         ""
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "k-4",
+   "day": 4,
+   "when": "Ochtend",
+   "title": "Training 4",
+   "sub": "Spiergroepen of focus",
+   "dur": "45–60 min",
+   "pre": "Warming-up: 5 min fietsen of roeien + 2 opwarmsets op lichte belasting.",
+   "blocks": [
+    {
+     "t": "Hoofdwerk",
+     "n": "Opmerking bij dit blok (mag leeg).",
+     "ex": [
+      [
+       "1",
+       "Oefening 1",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "2",
+       "Oefening 2",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "3",
+       "Oefening 3",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "4",
+       "Oefening 4",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      [
+       "5",
+       "Oefening 5",
+       "Label (bv. Primair)",
+       "3",
+       "8–10",
+       "RIR 1–2",
+       "90 sec",
+       "Uitvoering of tip"
+      ],
+      {
+       "ss": [
+        [
+         "6a",
+         "Superset oefening A",
+         "Label",
+         "2",
+         "10–12",
+         "RIR 1",
+         "30 sec",
+         "Direct door naar 6b"
+        ],
+        [
+         "6b",
+         "Superset oefening B",
+         "Label",
+         "2",
+         "10–12",
+         "RIR 1",
+         "90 sec",
+         ""
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "info": [
+  {
+   "titel": "Doelen",
+   "rijen": [
+    [
+     "Doel 1",
+     "Beschrijving"
+    ],
+    [
+     "Doel 2",
+     "Beschrijving"
+    ]
+   ]
+  },
+  {
+   "titel": "Afspraken",
+   "punten": [
+    "Afspraak of tip 1",
+    "Afspraak of tip 2"
+   ]
+  }
+ ]
+}

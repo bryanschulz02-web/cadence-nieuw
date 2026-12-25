@@ -1,0 +1,109 @@
+# Functielijst Cadence v24
+
+Gemaakt vóór de ombouw, uit de code van v24. De laatste kolom is na de ombouw ingevuld, op 25 december 2026.
+
+## Overal
+| # | Functie | Na ombouw |
+|---|---|---|
+| 1 | Menu: Overzicht, Schema, Progressie, Info; actieve tab gemarkeerd | ✓ Op telefoon is Info een los icoon naast het menu |
+| 2 | Terug-knop op sessie, Periode en Schema beheren; systeem-terugknop (popstate) | ✓ |
+| 3 | Vegen: terug vanaf de linkerrand, andere dag, andere week op de weekbalk | ✓ |
+| 4 | Vensters met Annuleren/OK, sluiten door ernaast te tikken | ✓ |
+| 5 | Meldingen bovenin, met actieknop (Ongedaan maken, Andere dag) | ✓ |
+| 6 | Werkt zonder internet; staat op het beginscherm | ✓ |
+| 7 | Oude opgeslagen gegevens blijven leesbaar, ook handmatig gekozen blok/week | ✓ |
+
+## Overzicht (vaste dagen)
+| # | Functie | Na ombouw |
+|---|---|---|
+| 8 | Logo, naam van de gebruiker, periodeknop (of "Startdatum instellen") met opmerking | ✓ Periodeknop staat nu in de bovenbalk, op alle vier de hoofdschermen |
+| 9 | Week vooruit/achteruit, begrensd op het schema; "Terug naar deze week" | ✓ |
+| 10 | Weekstrook: dag kiezen, vandaag, gekozen dag, stip per sessie (soort en gedaan) | ✓ Op pc zeven kolommen met de sessies erin |
+| 11 | Dag en datum, zwaarte van de dag (Hard/Easy/Rust) | ✓ |
+| 12 | Grote kaart van de eerstvolgende sessie: soort, dagdeel, titel, duur, aantal oefeningen, openen | ✓ Cardio toont ook de opbouw in blokken |
+| 13 | Sessiekaarten: soort, dagdeel, titel, ondertitel, duur of aantal oefeningen, Gemist, Verplaatst (was …) | ✓ |
+| 14 | Afvinken vanaf de kaart, met Ongedaan maken | ✓ |
+| 15 | Rustdag met tekst uit het schema | ✓ |
+| 16 | "Hierna" als vandaag klaar is | ✓ |
+| 17 | Gemiste sessies met Inhalen (één of meer) | ✓ Staat onder de sessies van de dag |
+| 18 | Weekvoortgang: x van y sessies, extra | ✓ Drie ringen: kracht, cardio en totaal |
+
+## Vrije activiteiten (Flexibel)
+| # | Functie | Na ombouw |
+|---|---|---|
+| 19 | Nog te doen / Gedaan met aantallen, "Alles gedaan" | ✓ |
+| 20 | Afvinken = vandaag gedaan, met Andere dag; in een andere week eerst dag kiezen | ✓ |
+| 21 | Dag wijzigen, verwijderen, extra keer toevoegen | ✓ |
+| 22 | Extra sessie toevoegen uit het schema, telt als extra | ✓ |
+
+## Sessies verplaatsen
+| # | Functie | Na ombouw |
+|---|---|---|
+| 23 | Verplaats/Inhalen: weekdagen met bezetting, voorbije dagen uit | ✓ |
+| 24 | Bezette dag: wisselen of erbij zetten | ✓ |
+| 25 | Terugzetten, Ongedaan maken | ✓ |
+
+## Krachtsessie
+| # | Functie | Na ombouw |
+|---|---|---|
+| 26 | Kop, dag, duur, "Deze periode", warming-up, delen open/dicht met aantal oefeningen, supersets | ✓ |
+| 27 | Oefening: nummer, naam, sets × reps, Aangepast, intensiteit, rust, type, uitleg | ✓ |
+| 28 | Samenvatting: vandaag x van y, vorige keer, of tik om te loggen | ✓ |
+| 29 | Oefening open/dicht, meerdere tegelijk | ✓ |
+| 30 | Sets loggen: kg en reps, komma toegestaan, vorige waarde per set, voorstel als hint | ✓ Vorige waarde staat onder het setnummer; plus en min erbij |
+| 31 | Reps invullen vinkt de set af; leeg gewicht wordt overgenomen | ✓ |
+| 32 | Eén tik op het vinkje neemt het voorstel over; nog een tik zet uit; melding zonder reps | ✓ |
+| 33 | Set toevoegen | ✓ |
+| 34 | Plyo: alleen uitleg, geen logboek | ✓ |
+| 35 | Alle sets gelogd: vraag "Sessie klaar?" | ✓ |
+| 36 | Markeer als gedaan / herstellen; tekst bij een andere week | ✓ |
+
+## Cardiosessie
+| # | Functie | Na ombouw |
+|---|---|---|
+| 37 | Duur, cijfers, "Deze periode", opbouw, notitie | ✓ |
+
+## Schema (alle weken)
+| # | Functie | Na ombouw |
+|---|---|---|
+| 38 | Week kiezen per blok, huidige week, deloadweken herkenbaar | ✓ Met het woord "nu" of "deload" in de knop |
+| 39 | Periode, focus en weekvolume; filter Alles/Cardio/Kracht | ✓ |
+| 40 | Per dag sessies en zwaarte, rusttekst; afvinken alleen in de huidige week | ✓ |
+
+## Progressie
+| # | Functie | Na ombouw |
+|---|---|---|
+| 41 | Oefening kiezen; geschatte 1RM, record, verschil met vorige keer en sinds het begin | ✓ |
+| 42 | Grafiek; tik op een punt of sessie om die te bekijken | ✓ Getekend met Charts.trend; tikken werkt nog |
+| 43 | Laatste 10 sessies; lege toestand; uitleg Epley | ✓ |
+
+## Periode
+| # | Functie | Na ombouw |
+|---|---|---|
+| 44 | Week x van y, startdatum kiezen (deze/volgende/andere week) | ✓ Met weekvolume als blokken |
+| 45 | Blokken met voorbij, nu en deload; doelen van het blok; instap/deload/taper-uitleg | ✓ |
+
+## Info, delen en agenda
+| # | Functie | Na ombouw |
+|---|---|---|
+| 46 | Vaste dagen / Flexibel | ✓ |
+| 47 | Agenda: tijden per dagdeel, herinnering, alleen vanaf vandaag of alles; delen of downloaden als .ics | ✓ Staat bovenaan Info, naast Schema beheren |
+| 48 | Logboek exporteren en importeren | ✓ |
+| 49 | Thema automatisch/licht/donker; tekstgrootte in drie stappen | ✓ |
+| 50 | Infosecties uit het schema: rijen, punten, periodisering | ✓ |
+| 51 | Schema delen als link, bestand of tekst | ✓ |
+| 52 | Schema laden uit bestand, tekst of link, met bevestiging; foutmeldingen | ✓ |
+| 53 | Resetten: standaard schema, startdatum, afvinkingen, logboek, met bevestiging | ✓ |
+
+## Hoe dit is nagelopen
+- Dezelfde handelingen automatisch uitgevoerd in v24 en in deze versie. Alle 284 controleregels waren gelijk: opslag, logboek, agendabestand, schema-export, deel-link, meldingen en vensters.
+- 138 van de 179 functies en gegevensblokken zijn letterlijk gelijk. De rest tekent schermen; in `lgIn` en `lgTick` is alleen de punt in een gewicht op het scherm een komma geworden.
+- Maatvoering: 320, 375 tot 390, 768, 1024 en 1440 px breed, licht en donker, drie tekstgroottes.
+- Zonder internet, met lege data, met een oud opslagformaat en via een deel-link.
+- Niet getest: een echte telefoon, de deelknop van iOS en de importstap in Apple Agenda.
+
+## Nieuw door de stijlgids
+- Plus- en minknoppen bij de eerstvolgende set (2,5 kg en 1 herhaling). Ze vullen alleen de velden in; het vinkje telt pas.
+- Gelogde sets van de sessie bovenaan een krachttraining.
+- Volume per week (kg × reps) bij Progressie.
+- Escape gaat op pc terug of sluit een venster.

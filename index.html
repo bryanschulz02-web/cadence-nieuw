@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" id="tc1" content="#283339" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" id="tc2" content="#DBE3E7" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Cadence nieuw">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Cadence nieuw</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="bar" class="topbar"></header>
+<nav id="nav" class="tabs floating" style="--count:3" aria-label="Menu"></nav>
+<main id="app" class="page wide"></main>
+<div id="toast" role="status"></div>
+
+<script src="charts.js"></script>
+<script>
+
+"use strict";
+/* ================= DATA: standaard schema (Bryan) ================= */
+const DAYS=["Maandag","Dinsdag","Woensdag","Donderdag","Vrijdag","Zaterdag","Zondag"];
+const SHORT=["Ma","Di","Wo","Do","Vr","Za","Zo"];
+const LOADTXT={h:"Hard",e:"Easy",r:"Rust"};
+
+const CARDIO_BASE=[
+ {id:"c-ma",day:0,when:"Ochtend",type:"Hardlopen",title:"VO2max-intervallen",sub:"Reactieve primer",dur:"45–50 min",
+  stats:[["Afstand","8–10 km"],["Tempo intervallen","4:15–4:25 /km"],["Zone","Z4–5 · 90–95% HFmax"],["RPE","8,5"]],
+  steps:[["Warming-up","10 min rustig inlopen (Z2) + 4 × 15 sec strides + 2 × 10 pogo hops (stijve enkels, minimaal grondcontact)"],
+         ["Kern","6 × 800 m. Week 1–2: 4 × 800 m"],
+         ["Herstel","2 min rustig dribbelen tussen de intervallen"],
+         ["Cooling-down","10 min rustig uitlopen (Z1–2)"]],
+  note:"Houd minimaal 6 uur tussen deze loop en de avondkrachtsessie. Eet direct na de loop een koolhydraat- en eiwitrijke maaltijd."},
+ {id:"c-di",day:1,when:"Dag",type:"Indoor fiets",title:"Zone 2 duurprikkel",sub:"Aeroob, lage impact",dur:"45–60 min",
+  stats:[["Zone","Z2 · 65–72% HFmax"],["RPE","4–5"],["Cadans","85–95 rpm"]],steps:[],
+  note:"Doel: mitochondriale opbouw en actief herstel zonder excentrische spierschade in de benen."},
+ {id:"c-do",day:3,when:"Dag",type:"Hardlopen",title:"Rustige Zone 2",sub:"Herstel · of fietsen",dur:"35–40 min",
+  stats:[["Afstand","6–7 km"],["Tempo","5:35–6:05 /km"],["Zone","Z2 · 65–75% HFmax"],["RPE","3–4"]],
+  steps:[["Gevoel","Volledig praattempo"]],
+  note:"Autoregulatie: voelen schenen, kuiten of hamstrings stijf na woensdag, wissel dan zonder aarzeling naar 45 min indoor fietsen in Zone 1–2."},
+ {id:"c-vr",day:4,when:"Ochtend",type:"Hardlopen",title:"Tempo / Threshold",sub:"Lactaatdrempel",dur:"~45 min",
+  stats:[["Afstand","8–9 km"],["Tempo kern","4:35–4:45 /km"],["Zone","Z4 · 85–88% HFmax"],["RPE","7,5–8, comfortabel hard"]],
+  steps:[["Warming-up","10 min rustig inlopen (Z2) + 3 × 15 sec strides"],
+         ["Kern","2 × 12 min. Week 1–2: 2 × 10 min. Bouw op richting 25 min aan één stuk"],
+         ["Herstel","2–3 min rustig dribbelen tussen de blokken"],
+         ["Cooling-down","10 min rustig uitlopen (Z1–2)"]],
+  note:"Minimaal 6 uur tussen de loop en de avondkrachtsessie. Lukt dubbel niet, verplaats Upper B dan naar zaterdagmiddag."},
+ {id:"c-za",day:5,when:"Dag",type:"Hardlopen",title:"Long Run",sub:"Aeroob volume",dur:"60–75 min",
+  stats:[["Afstand","10–13 km"],["Tempo","5:35–6:05 /km"],["Zone","Strikt Z2 · 65–75% HFmax"],["RPE","4–5"]],
+  steps:[["Instap","Week 1–2: start op 55–60 min"]],
+  note:"Doel: uitbouwen van de aerobe motor en peesbelastbaarheid op langere duur."}
+];
+
+const KRACHT_BASE=[
+ {id:"k-a",day:0,when:"Avond",title:"Upper A",sub:"Bovenborst, bovenrug & schouders",dur:"45–50 min",
+  blocks:[{ex:[
+   ["1","Incline Barbell of Dumbbell Press (30°)","Primair anker","3","6–8","RIR 1–2","2,5–3 min","Gecontroleerde excentrische fase, explosief uitstoten."],
+   ["2","Chest-Supported Wide-Grip Row (T-bar/machine)","Selectief 2-set","2","8–10","RIR 0–1","2 min","Borststeun spaart onderrug voor woensdag."],
+   ["3","Unilaterale Cable Lateral Raise (polshoogte)","Schouderprioriteit","4 (+1)","10–14","RIR 0–1","90 sec","Start zwakke zijde, match reps. +1 extra set (12–15 reps) alleen zwakke zijde."],
+   ["4","Weighted Pull-Ups (neutraal of geproneerd)","Primair anker","3","6–8","RIR 1–2","2,5 min","Volledige stretch onderin, borst naar de stang."],
+   ["5","Low-to-High Cable Fly","Selectief 2-set","2","12–15","RIR 0–1","90 sec","Focus op bovenborst en maximale spanning bovenin."],
+   ["6","Rear Delt Cable Fly (45° kruislings)","Schouderprioriteit","3","12–15","RIR 0–1","75 sec","Schouderbladen stil houden, trekken vanuit achterste delts."],
+   {ss:[
+    ["7a","Overhead Cable Triceps Extension","Selectief 2-set","2","10–12","RIR 0–1","30 sec","Direct door naar 7b."],
+    ["7b","EZ-Bar Curl","Selectief 2-set","2","10–12","RIR 0–1","90 sec","Volledige extensie onderin, niet zwaaien."]]}
+  ]}]},
+ {id:"k-lo",day:2,when:"Dag",title:"Lower",sub:"Plyometrie, maximale kracht & delt micro-dosis",dur:"55–60 min",
+  pre:"Warming-up: 5 min fietsen of dynamische mobiliteit (enkels, heupen, hamstrings) + 2 opwarmsets op lichte belasting.",
+  blocks:[
+   {t:"Deel 1 · Explosieve power & peesstijfheid",n:"15 min, volledig fris beginnen. Stop zodra de afzetsnelheid daalt.",ex:[
+    ["1","Double-Leg Pogo Hops","Plyometrie","3","10–12 contacten","100% intentie","90 sec","Stijve enkels, grond zo kort mogelijk raken (“hete vloer”)."],
+    ["2","Standing Broad Jump","Plyometrie","4","3","100% intentie","2 min","Volledige reset per sprong, maximale horizontale afstand."],
+    ["3","Box Jump","Plyometrie","3","3–4","100% intentie","2 min","Zacht landen in halve squat, altijd naar beneden stappen."]]},
+   {t:"Deel 2 · Maximale neurale kracht & peesbelasting",n:"Geen spierfalen.",ex:[
+    ["4","Trap Bar Deadlift (hoge handvatten)","Max kracht","4","4","RIR 2–3 · RPE 7,5–8","3 min","Explosieve intentie omhoog, nooit grinden."],
+    ["5","Bulgarian Split Squat","Kracht unilateraal","3","6 per been","RIR 2","2 min","Stabiliteit + maximale kracht per been."],
+    ["6","Nordic Hamstring Curl (of Seated Leg Curl)","Peespreventie","3","6–8","RIR 2","2 min","Gecontroleerd excentrisch, beschermt hamstrings op hoge snelheid."],
+    ["7","Standing Calf Raise","Peesstijfheid","3","8–10","RIR 1–2","90 sec","Zwaar. 2 sec pauze op volledige rek, explosief omhoog."]]},
+   {t:"Deel 3 · Esthetische micro-dosis",n:"Nul beenbelasting.",ex:[
+    ["8","Unilaterale Cable Lateral Raise","Schouderprioriteit","3 (+1)","12–15","RIR 0–1","75 sec","Start zwakke zijde, +1 extra set zwakke zijde."]]}
+  ]},
+ {id:"k-b",day:4,when:"Avond",title:"Upper B",sub:"Lats, schouderbreedte, bovenborst & armen",dur:"45–50 min",
+  blocks:[{ex:[
+   ["1","Incline Dumbbell Press (30–45°)","Primair anker","3","8–10","RIR 1–2","2,5 min","Diepe stretch onderin, gecontroleerd tempo."],
+   ["2","Single-Arm Cable Lat Pulldown","Selectief 2-set","2","8–10","RIR 0–1","2 min","Iliac-focus: trek elleboog richting heup."],
+   ["3","Lean-Away Dumbbell Lateral Raise","Schouderprioriteit","4","12–15","RIR 0–1","75 sec","Start zwakke zijde, match reps met sterke zijde."],
+   ["4","Wide-Grip Cable Row (ellebogen hoog)","Selectief 2-set","2","10–12","RIR 0–1","2 min","Focus op bovenrug, rhomboïden en achterste schouders."],
+   ["5","Machine Incline Press (of Weighted Dips)","Selectief 2-set","2","8–10","RIR 0–1","2 min","Hoge stabiliteit, veilig dicht bij spierfalen trainen."],
+   ["6","Chest-Supported Rear Delt Row (of Reverse Pec Deck)","Schouderprioriteit","3","12–15","RIR 0–1","75 sec","Constante spanning zonder momentum."],
+   {ss:[
+    ["7a","Incline Dumbbell Curl","Selectief 2-set","2","10–12","RIR 0–1","30 sec","Lange bicepskop op maximale rek, direct door naar 7b."],
+    ["7b","Cable Triceps Pushdown","Selectief 2-set","2","10–12","RIR 0–1","90 sec","Ellebogen gefixeerd naast het lichaam."]]}
+  ]}]}
+];
+const BLOK=[
+ {n:1,weken:8,w:"1–8",focus:"Fundament & peesstijfheid",km:"28 → 35 km/wk (+45–60 m fiets)",run:"800 m @ 4:15–4:25 /km, tempo @ 4:35–4:45 /km",kr:"Schema zoals beschreven (extensieve plyo, selectief 2-set)",goal:"~21:30"},
+ {n:2,weken:8,w:"9–16",focus:"Drempel & kracht-snelheid",km:"35 → 42 km/wk (+45 m fiets)",run:"1000 m @ 4:05–4:10 /km, tempo @ 4:15–4:20 /km",kr:"Intensieve plyo (depth drops, single-leg hops), bovenlichaam op 85–90% volume",goal:"~20:30"},
+ {n:3,weken:8,w:"17–24",focus:"Sub-20 piek & hybride basis",km:"Piek 40–45 km/wk, laatste 2 weken taper (−30%)",run:"Intervallen @ 3:55–4:00 /km",kr:"Kracht op onderhoud (ankers naar 2 sets @ RIR 2–3), plyo scherp en laag volume",goal:"Sub-20:00"}
+];
+
+const DEFAULT_PLAN={v:1,naam:"Bryan · Hybride",gebruiker:"Bryan",profiel:"Bryan · 24 jaar · 183 cm · ~76 kg",adapt:true,
+ belasting:["h","e","h","e","h","e","r"],
+ rust:{activiteit:"Volledige trainingsrust, licht wandelen, optioneel 10–15 min mobiliteit (heupflexoren, enkels, thoracale wervelkolom)",focus:"Slaap, eiwitten en glycogeen aanvullen richting maandag"},
+ blokken:BLOK,cardio:CARDIO_BASE,kracht:KRACHT_BASE,
+ info:[
+  {titel:"Doelen",rijen:[["Esthetiek","Droog, atletisch hybride fysiek (~10–12% vet)"],["Focus","Schouders, bovenrug/lats, bovenborst, benen"],["5 km","22:30–23:00 → sub-20:00"],["Hyrox","Sub-1:10, doorgroei sub-1:00"]]},
+  {titel:"Selectief 2-set model",rijen:[["Primair anker","3 sets · RIR 1–2. Incline press, weighted pull-ups"],["Selectief 2-set","2 sets · RIR 0–1. Machines, kabels, ondersteunde rows, armen"],["Schouderprioriteit","3–4 sets · RIR 0–1. Laterale en achterste delts, 3× per week"],["Explosiviteit & plyo","3–4 sets · 100% intentie, 3–5 reps. Fris starten, stop als afzetsnelheid daalt"],["Onderlichaam & pezen","3–4 sets · RIR 2–3, RPE 7,5–8"]]},
+  {titel:"Vaste protocollen",punten:[
+   "Asymmetrie (zijdelts): begin elke unilaterale lateral raise met de zwakkere zijde tot RIR 0–1 en doe met de sterkere zijde exact evenveel reps. Maandag en woensdag: +1 extra set (12–15 reps) alleen voor de zwakke zijde.",
+   "Dubbele dagen (ma & vr): minimaal 6 uur tussen loop en krachtsessie. Eet direct na de loop koolhydraten en eiwit.",
+   "Flexibiliteit: lukt vrijdag dubbel niet, verplaats Upper B naar zaterdagmiddag. Houd maandag bij voorkeur geconsolideerd.",
+   "Instapvolume week 1–2: ~26–28 km/week (4 × 800 m ma, 2 × 10 min tempo vr, 55 min long run za), daarna opbouwen naar 35–42 km/week."]},
+  {titel:"Periodisering · 24 weken",blokken:true},
+  {titel:"Deload · week 4 & 8 van elk blok",rijen:[["Hardlopen","Weekvolume −25–30%. Behoud korte prikkels op tempo, halve duur."],["Plyometrie","Geen intensieve sprongen, alleen lichte pogo hops als warming-up."],["Kracht","Halveer het aantal werksets (1–2) op hetzelfde gewicht met RIR 3."]]}
+ ]};
+
+/* ================= STATE ================= */
+/* TESTVERSIE: eigen opslag, zodat de echte trainingen niet veranderen. Bij de eerste keer openen wordt de echte opslag
+   alleen gelezen en overgenomen. Na goedkeuring: const KEY="hybride.state.v1",BRON=KEY; */
+const KEY="cadence.nieuw.v1",BRON="hybride.state.v1";
+let S={start:"",done:{},plan:null,theme:"dark",size:0,log:{},names:{},flex:false,fx:{},mv:{}};
+(function(){
+  let q=null;
+  try{q=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(BRON))}catch(e){}
+  if(q&&typeof q==="object"){S.start=q.start||"";S.done=(q.done&&typeof q.done==="object")?q.done:{};S.plan=q.plan||null;S.theme=["light","auto"].includes(q.theme)?q.theme:"dark";S.size=[1,2].includes(+q.size)?+q.size:0;S.log=(q.log&&typeof q.log==="object")?q.log:{};S.names=(q.names&&typeof q.names==="object")?q.names:{};S.flex=!!q.flex;S.fx=(q.fx&&typeof q.fx==="object")?q.fx:{};S.mv=(q.mv&&typeof q.mv==="object")?q.mv:{}}
+  // migratie: eerder handmatig gekozen blok/week omzetten naar een startdatum
+  if(!S.start&&q&&q.blok&&((q.blok-1)*8+(q.week||1))>1){
+    const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((q.blok-1)*8+(q.week||1)-1)*7);
+    S.start=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  }
+})();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function applyPrefs(){
+  document.documentElement.dataset.theme=S.theme==="auto"?"":S.theme;
+  const z=[1,1.12,1.25][S.size]||1;document.body.style.zoom=z;document.body.style.setProperty("--z",z);
+  const dk="#283339",lt="#DBE3E7",a=$("#tc1"),b=$("#tc2");
+  if(a&&b){a.content=S.theme==="light"?lt:dk;b.content=S.theme==="dark"?dk:lt}
+}
+function setTheme(v){S.theme=v;save();applyPrefs();render()}
+function setSize(v){S.size=v;save();applyPrefs();render()}
+const blkClosed=new Set();
+function blkTog(k,o){if(o)blkClosed.delete(k);else blkClosed.add(k)}
+let lastTog=null;
+const PLAN=()=>S.plan||DEFAULT_PLAN;
+const hasBlokken=()=>{const p=PLAN();return Array.isArray(p.blokken)&&p.blokken.length>0};
+const adaptOn=()=>!!PLAN().adapt&&hasBlokken();
+
+/* ================= PERIODE (altijd automatisch) ================= */
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+function parseD(s){const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?new Date(+m[1],+m[2]-1,+m[3]):null}
+function today0(){const d=new Date();d.setHours(0,0,0,0);return d}
+const blokLen=b=>parseInt(b.weken)||8;
+function totalWeeks(){const p=PLAN();return hasBlokken()?p.blokken.reduce((a,b)=>a+blokLen(b),0):(parseInt(p.weken)||0)}
+let wkOverride=null,viewOff=0,wkAni=null;
+/* weken lopen van maandag t/m zondag, ook als er ooit een andere startdag is gekozen */
+function monday(d){const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));return m}
+function baseWeek(){
+  const tot=totalWeeks(),has=!!parseD(S.start);
+  let w=1,note="",raw=1;
+  if(has){
+    const diff=Math.round((today0()-monday(parseD(S.start)))/864e5);
+    raw=w=Math.floor(diff/7)+1;
+    if(w<1){note="Start over "+(-diff)+(diff===-1?" dag":" dagen");w=1}
+    else if(tot&&w>tot){note="Schema afgerond";w=tot}
+  }else note="Stel je startdatum in";
+  return{w,note,has,tot,raw}; // raw: echte weekteller, kan voor de start of na het einde liggen
+}
+function period(wOv){
+  const b=baseWeek(),tot=b.tot,has=b.has;
+  let w=b.w,note=b.note;
+  if(wOv!=null){w=wOv;note=""}
+  else if(viewOff&&has){w=Math.max(1,Math.min(tot||999,b.raw+viewOff));note=""}
+  let blok=0,week=w,off=0;
+  if(hasBlokken()){
+    const B=PLAN().blokken;let rem=w;
+    for(let i=0;i<B.length;i++){const len=blokLen(B[i]);if(rem<=len||i===B.length-1){blok=i+1;week=rem;break}rem-=len;off+=len}
+  }
+  return{blok,week,abs:w,tot,note,has:has||wOv!=null,off};
+}
+function setStart(v){if(parseD(v)){S.start=v;save();render()}}
+function startPick(){
+  const m0=monday(today0()),at=n=>{const d=new Date(m0);d.setDate(d.getDate()+7*n);return d};
+  const s=parseD(S.start),cv=s?iso(monday(s)):"",L=[];
+  for(let n=12;n>=-60;n--)L.push(iso(at(n)));
+  if(cv&&!L.includes(cv)){L.push(cv);L.sort().reverse()}
+  const txt=v=>parseD(v).toLocaleDateString("nl-NL",{day:"numeric",month:"long",year:"numeric"});
+  return `<div class="segment" role="group" aria-label="Startweek">${[["Deze week",0],["Volgende week",1]].map(x=>{const v=iso(at(x[1]));return `<button aria-pressed="${v===cv}" onclick="setStart('${v}')">${x[0]}</button>`}).join("")}</div>
+    <select class="field" aria-label="Andere week" onchange="setStart(this.value)">${cv?"":'<option value="" selected>Of kies een andere week</option>'}${L.map(v=>`<option value="${v}" ${v===cv?"selected":""}>Maandag ${txt(v)}</option>`).join("")}</select>`;
+}
+function ctx(){
+  const p=period(wkOverride),a=adaptOn();
+  return Object.assign(p,{deload:a&&(p.week===4||p.week===8),instap:a&&p.blok===1&&p.week<=2,taper:a&&p.blok===3&&p.week>=7});
+}
+function phase(c){if(!adaptOn())return "";const a=[];if(c.instap)a.push("instap");if(c.deload)a.push("deload");if(c.taper)a.push("taper");if(!a.length)a.push("opbouw");return a.join(" + ")}
+function pLabel(){
+  const c=ctx();
+  if(hasBlokken())return `Blok ${c.blok} · week ${c.week}`+(adaptOn()?" · "+phase(c):"");
+  return `Week ${c.abs}`+(c.tot?` van ${c.tot}`:"");
+}
+
+const PACE_INT={1:"4:15–4:25",2:"4:05–4:10",3:"3:55–4:00"},PACE_TEMPO={1:"4:35–4:45",2:"4:15–4:20",3:"4:15–4:20"};
+function scale(str,flo,fhi,step){
+  const m=String(str).match(/(\d+(?:,\d+)?)\s*–\s*(\d+(?:,\d+)?)/);if(!m)return str;
+  const a=parseFloat(m[1]),b=parseFloat(m[2]),r=x=>step===5?Math.round(x/5)*5:Math.round(x);
+  const lo=r(a*flo),hi=r(b*fhi);return lo===hi?String(lo):lo+"–"+hi;
+}
+function stat(s,l,v){const x=s.stats.find(a=>a[0]===l);if(x)x[1]=v}
+function step(s,l,v){const x=s.steps.find(a=>a[0]===l);if(x)x[1]=v}
+function cardioMod(s,c){
+  const f=c.deload?[.7,.75]:c.taper?[.7,.7]:null,ban=[];
+  if(c.deload)ban.push("Deload-week: weekvolume −25–30%. Korte prikkels blijven, op halve duur.");
+  else if(c.taper)ban.push("Taper: weekvolume −30%, intensiteit blijft.");
+  if(s.id==="c-ma"){
+    const dist=c.blok===1?800:1000;
+    let n=c.blok===1?(c.instap?4:6):5;
+    if(c.deload)n=Math.ceil(n/2);else if(c.taper)n=Math.round(n*.7);
+    stat(s,"Tempo intervallen",PACE_INT[c.blok]+" /km");
+    step(s,"Kern",`${n} × ${dist} m`+(c.instap?" (instapweken)":""));
+    if(c.deload||c.taper)s.dur="korter dan normaal";
+    if(c.blok>1)ban.push("Aantal herhalingen is een richtwaarde: het schema geeft alleen afstand en tempo.");
+  }
+  if(s.id==="c-vr"){
+    stat(s,"Tempo kern",PACE_TEMPO[c.blok]+" /km");
+    let k=c.instap?"2 × 10 min (instapweken, bouw daarna op)":"2 × 12 min. Bouw op richting 25 min aan één stuk";
+    if(c.deload)k="1 × 12 min (halve duur)";else if(c.taper)k="2 × 8 min";
+    step(s,"Kern",k);
+    if(c.deload||c.taper)s.dur="korter dan normaal";
+    if(c.blok===3)ban.push("Het tempo voor Blok 3 staat niet apart in het schema: het tempo van Blok 2 is aangehouden.");
+  }
+  if(s.id==="c-do"&&f){s.dur=scale(s.dur,f[0],f[1],5)+" min";stat(s,"Afstand",scale(s.stats[0][1],f[0],f[1])+" km")}
+  if(s.id==="c-za"){
+    if(f){s.dur=scale(s.dur,f[0],f[1],5)+" min";stat(s,"Afstand",scale(s.stats[0][1],f[0],f[1])+" km")}
+    else if(c.instap){s.dur="55–60 min";ban.push("Instapweken: begin op 55–60 min.")}
+  }
+  if(c.instap&&(s.id==="c-ma"||s.id==="c-vr"))ban.push("Instapweken: ~26–28 km per week.");
+  s.ban=ban;
+}
+function krachtMod(s,c){
+  const ban=[];
+  if(c.blok===2&&s.id==="k-lo"&&!c.deload)ban.push("Blok 2: intensieve plyo. Standing Broad Jump en Box Jump zijn vervangen door Single-Leg Hop en Depth Drop.");
+  if(c.blok===2&&s.id!=="k-lo")ban.push("Blok 2: bovenlichaam op 85–90% van het volume.");
+  if(c.blok===3)ban.push("Blok 3: onderhoud. Ankers op 2 sets @ RIR 2–3, plyo scherp met lager volume.");
+  if(c.deload)ban.push("Deload: halve werksets op hetzelfde gewicht, RIR 3. Geen intensieve sprongen.");
+  const mod=e=>{
+    e=e.slice();
+    const plyo=e[2].startsWith("Plyo"),base=parseInt(e[3]);
+    if(c.blok===2&&s.id==="k-lo"&&e[0]==="2"){e[1]="Single-Leg Hop (horizontaal)";e[2]="Plyometrie (intensief)";e[4]="3 per been";e[7]="Maximale afzet, volledige reset. Stop zodra de afzetsnelheid daalt.";e[8]=1}
+    if(c.blok===2&&s.id==="k-lo"&&e[0]==="3"){e[1]="Depth Drop";e[2]="Plyometrie (intensief)";e[4]="3";e[7]="Zacht landen, direct maximaal afzetten. Stop zodra de afzetsnelheid daalt.";e[8]=1}
+    if(c.blok===3&&!c.deload){
+      if(e[2].startsWith("Primair")||e[2].startsWith("Max")){e[3]="2";e[5]="RIR 2–3";e[8]=1}
+      else if(plyo&&base>2){e[3]=String(base-1);e[8]=1}
+    }
+    if(c.deload){
+      if(plyo){if(e[0]!=="1")return null;e[3]="2";e[5]="Licht";e[7]="Alleen als warming-up. De overige sprongen vervallen in deload.";e[8]=1}
+      else{e[3]=String(Math.max(1,Math.ceil(base/2)));e[5]="RIR 3"}
+    }
+    return e;
+  };
+  s.blocks.forEach(b=>{b.ex=b.ex.map(e=>e.ss?{ss:e.ss.map(mod).filter(Boolean)}:mod(e)).filter(Boolean)});
+  s.ban=ban;
+}
+
+let CARDIO,KRACHT,ALL,WEEK;
+function refresh(){
+  const p=PLAN(),c=ctx();
+  CARDIO=JSON.parse(JSON.stringify(p.cardio));KRACHT=JSON.parse(JSON.stringify(p.kracht));
+  if(adaptOn()){CARDIO.forEach(s=>cardioMod(s,c));KRACHT.forEach(s=>krachtMod(s,c))}
+  ALL=[...CARDIO,...KRACHT];
+  WEEK=DAYS.map((_,i)=>ALL.filter(s=>s.day===i).sort((a,b)=>(a.when==="Ochtend"?0:1)-(b.when==="Ochtend"?0:1)));
+}
+const byId=id=>ALL.find(s=>s.id===id);
+
+/* ================= AFVINKEN ================= */
+function weekKey(){
+  let off=viewOff;
+  if(wkOverride!=null){const b=baseWeek();off=wkOverride-b.raw}
+  const d=today0();d.setDate(d.getDate()-((d.getDay()+6)%7)+7*off);return iso(d)
+}
+const dk=id=>weekKey()+"|"+id;
+const fxList=id=>S.fx[dk(id)]||[];
+const isDone=id=>S.flex?fxList(id).length>0:!!S.done[dk(id)];
+function weekCount(){
+  const y=ALL.length,dd=ALL.filter(s=>isDone(s.id)).length;
+  const x=S.flex?ALL.reduce((a,s)=>a+fxList(s.id).length,0):dd;
+  return{x,y,dd,extra:Math.max(0,x-dd)};
+}
+const MS=["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
+function fmtD(s){const d=parseD(s);return d?SHORT[(d.getDay()+6)%7].toLowerCase()+" "+d.getDate()+" "+MS[d.getMonth()]:s}
+function wkDays(){const m=parseD(weekKey()),a=[];for(let i=0;i<7;i++){const d=new Date(m);d.setDate(d.getDate()+i);a.push(iso(d))}return a}
+function fxForm(id){
+  const days=wkDays(),t=iso(today0()),def=days.includes(t)?t:days[0];
+  const s=id?byId(id):null,L=id?fxList(id):[];
+  const dsel=`<select class="field" id="fxd">${days.map(d=>`<option value="${d}" ${d===def?"selected":""}>${fmtD(d)}</option>`).join("")}</select>`;
+  const ssel=id?"":`<div class="row"><label for="fxs">Sessie</label><select class="field" id="fxs">${ALL.map(x=>`<option value="${x.id}">${esc(x.title)}</option>`).join("")}</select></div>`;
+  const ex=L.map((d,i)=>`<div class="row"><span>${i?"Extra":"Gedaan"}</span><select class="field" aria-label="Dag wijzigen" onchange="fxSet('${id}',${i},this.value)">${days.map(x=>`<option value="${x}" ${x===d?"selected":""}>${fmtD(x)}</option>`).join("")}</select><button class="button quiet stop" onclick="fxDel('${id}',${i})">Verwijder</button></div>`).join("");
+  dlg(`<h3>${id?esc(s.title):"Extra sessie"}</h3><p>${id?(L.length?"Wijzig hieronder de dag, of voeg de sessie nog een keer toe als extra.":"Op welke dag heb je deze sessie gedaan?"):"Kies een sessie uit je schema en de dag waarop je hem doet of deed. Dit telt als extra."}</p>
+  <div class="velden">${ex}${ssel}<div class="row"><label for="fxd">Dag</label>${dsel}</div></div>
+  <div class="controls"><button class="button" onclick="dlgClose()">${L.length?"Sluiten":"Annuleren"}</button><button class="button primary" onclick="fxAdd(${id?"'"+id+"'":"null"})">${id&&!L.length?"Opslaan":L.length?"Extra toevoegen":"Voeg toe"}</button></div>`);
+}
+function fxSet(id,i,d){const L=S.fx[dk(id)];if(L){L[i]=d;L.sort();save();render();fxForm(id)}}
+function fxAdd(id,day){
+  id=id||$("#fxs").value;const d=day||$("#fxd").value,k=dk(id);
+  (S.fx[k]=S.fx[k]||[]).push(d);S.fx[k].sort();
+  lastTog=id;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+  fxClean();save();dlgClose();render();
+}
+function fxDel(id,i){const k=dk(id);if(S.fx[k]){S.fx[k].splice(i,1);if(!S.fx[k].length)delete S.fx[k]}save();dlgClose();render()}
+function fxClean(){const lim=new Date(today0());lim.setDate(lim.getDate()-400);const ls=iso(lim);Object.keys(S.fx).forEach(k=>{if(k.split("|")[0]<ls)delete S.fx[k]});Object.keys(S.mv).forEach(k=>{if(k.split("|")[0]<ls)delete S.mv[k]})}
+/* inhalen: een gemiste sessie naar een andere dag van deze week verplaatsen (vaste dagen) */
+function effDay(s){const m=S.mv[dk(s.id)];if(m&&!S.flex){const i=wkDays().indexOf(m);if(i>=0)return i}return s.day}
+function dayList(i){return WEEK.reduce((a,l)=>a.concat(l),[]).filter(s=>effDay(s)===i).sort((a,b)=>(a.when==="Ochtend"?0:1)-(b.when==="Ochtend"?0:1))}
+function canMove(s){return !S.flex&&wkOverride==null&&viewOff>=0&&!isDone(s.id)}
+function isMissed(s){return !S.flex&&wkOverride==null&&viewOff===0&&baseWeek().raw>0&&!isDone(s.id)&&effDay(s)<todayIdx}
+function missedList(){return ALL.filter(isMissed)}
+function dayLoadEff(i){const L=dayList(i);if(!L.length)return"r";const b=PLAN().belasting;if(b&&b[i]&&b[i]!=="r"&&WEEK[i].length)return b[i];return"e"}
+function effDate(s){return wkDays()[effDay(s)]}
+function mvSet(s,date){const k=dk(s.id);if(date===wkDays()[s.day])delete S.mv[k];else S.mv[k]=date}
+function mvDo(fn,msg){
+  const old=Object.assign({},S.mv);
+  fn();save();dlgClose();render();toast(msg,"Ongedaan maken",()=>{S.mv=old;save();render()});
+}
+function swapDo(ida,idb){
+  const a=byId(ida),b=byId(idb),da=effDate(a),db=effDate(b);
+  mvDo(()=>{mvSet(a,db);mvSet(b,da)},"Sessies gewisseld");
+}
+function missedDlg(){
+  const ms=missedList();if(!ms.length)return;
+  if(ms.length===1)return mvForm(ms[0].id);
+  dlg(`<h3>Gemist deze week</h3><div class="velden">${ms.map(s=>`<div class="row" style="--c:${kleur(s)}"><span class="soort">${sIc(s)}</span><span class="vul">${esc(s.title)}<span class="muted">was ${esc(DAYS[effDay(s)].toLowerCase())}</span></span><button class="button" onclick="mvForm('${s.id}')">Inhalen</button></div>`).join("")}</div><div class="controls"><button class="button primary" onclick="dlgClose()">Sluiten</button></div>`);
+}
+/* één venster voor verplaatsen, inhalen en wisselen: tik op de dag */
+function mvForm(id){
+  const s=byId(id),days=wkDays(),now=effDay(s),moved=now!==s.day;
+  const rows=days.map((d,i)=>{
+    const past=viewOff<=0&&i<todayIdx,L=dayList(i).filter(x=>x.id!==id);
+    const sub=[i===now?(isMissed(s)?"Gemist":"Staat nu hier"):"",L.map(x=>x.title).join(" · ")].filter(Boolean).join(" · ")||(past?"Voorbij":"Vrij");
+    return `<button class="row mvd${i===now?" on":""}" ${past||i===now?"disabled":""} onclick="mvPick('${id}',${i})"><b>${esc(fmtD(d))}</b><span class="muted vul">${esc(sub)}</span>${i===todayIdx&&!viewOff?`<i class="tag">Vandaag</i>`:""}</button>`;
+  }).join("");
+  dlg(`<h3>${esc(s.title)}</h3><p>${isMissed(s)?"Op welke dag haal je hem in?":"Naar welke dag?"}</p><div class="velden mvl7">${rows}</div>
+  <div class="controls">${moved?`<button class="button" onclick="mvClear('${id}')">Terugzetten</button>`:""}<button class="button" onclick="dlgClose()">Annuleren</button></div>`);
+}
+function mvPick(id,i){
+  const s=byId(id),sw=isMissed(s)?[]:dayList(i).filter(x=>x.id!==id&&canMove(x));
+  if(!sw.length)return mvSave(id,i);
+  const from=DAYS[effDay(s)].toLowerCase();
+  dlg(`<h3>${esc(DAYS[i])} is al bezet</h3><p>Wil je wisselen, of doe je beide sessies op één dag?</p>
+  <div class="velden mvl7">${sw.map(x=>`<button class="row mvd" onclick="swapDo('${id}','${x.id}')"><span class="vul">Wissel met ${esc(x.title)}<span class="muted">${esc(x.title)} gaat naar ${from}</span></span></button>`).join("")}<button class="row mvd" onclick="mvSave('${id}',${i})"><span class="vul">Zet erbij<span class="muted">Alles op ${esc(DAYS[i].toLowerCase())}</span></span></button></div>
+  <div class="controls"><button class="button" onclick="mvForm('${id}')">Terug</button></div>`);
+}
+function mvSave(id,i){
+  const d=wkDays()[i];
+  mvDo(()=>mvSet(byId(id),d),"Verplaatst naar "+fmtD(d));
+}
+function mvClear(id){delete S.mv[dk(id)];save();dlgClose();render()}
+function setFlex(b){S.flex=!!b;save();render()}
+function fxList2(){ // sessies van de gekozen week: nog te doen / gedaan
+  const todo=ALL.filter(s=>!isDone(s.id)),done=ALL.filter(s=>isDone(s.id));
+  return{todo,done};
+}
+function toggleDone(id,ev){
+  if(ev)ev.stopPropagation();
+  const k=dk(id),home=cur().v==="home";
+  if(S.flex){
+    if(isDone(id)||weekKey()!==iso(monday(today0())))return fxForm(id);
+    fxAdd(id,iso(today0()));toast("Gedaan vandaag","Andere dag",()=>{if(isDone(id))fxForm(id)});return;
+  }
+  if(S.done[k])delete S.done[k];else{S.done[k]=1;lastTog=id;if(home)toast(byId(id).title+" gedaan","Ongedaan maken",()=>{delete S.done[k];save();render()});try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+  const lim=new Date(today0());lim.setDate(lim.getDate()-400);const ls=iso(lim);
+  Object.keys(S.done).forEach(k=>{if(k.split("|")[0]<ls)delete S.done[k]});
+  save();render();
+}
+
+/* ================= HELPERS ================= */
+const $=s=>document.querySelector(s);
+/* eigen dialogen (confirm/alert werken niet overal, bv. in voorvertoningen) */
+let dlgFn=null;
+function dlgClose(){const d=document.getElementById("dlg");if(d)d.remove()}
+function dlg(html){
+  dlgClose();const d=document.createElement("dialog");d.id="dlg";d.className="card";d.innerHTML=`<div class="dlg">${html}</div>`;
+  d.addEventListener("click",e=>{if(e.target===d)dlgClose()});d.addEventListener("cancel",e=>{e.preventDefault();dlgClose()});
+  document.body.appendChild(d);d.autofocus=true;if(d.showModal)d.showModal();else d.setAttribute("open","");
+}
+function ask(title,text,ok,fn,danger){dlgFn=fn;dlg(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="controls"><button class="button" onclick="dlgClose()">Annuleren</button><button class="button ${danger?"stop":"primary"}" onclick="dlgOk()">${esc(ok)}</button></div>`)}
+function dlgOk(){const f=dlgFn;dlgFn=null;dlgClose();if(f)f()}
+function tell(text,copy){dlg(`<p class="tekst">${esc(text)}</p>${copy?`<textarea class="field" readonly onclick="this.select()">${esc(copy)}</textarea>`:""}<div class="controls"><button class="button primary" onclick="dlgClose()">Sluiten</button></div>`)}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const todayIdx=(new Date().getDay()+6)%7;
+let selDay=todayIdx;
+function toast(m,lab,fn){
+  const t=$("#toast");t.textContent=m;t.classList.toggle("act2",!!lab);
+  if(lab){const b=document.createElement("button");b.textContent=lab;b.onclick=()=>{t.classList.remove("on");fn()};t.appendChild(b)}
+  t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),lab?5000:2400);
+}
+function dateOf(i){const d=today0();d.setDate(d.getDate()-todayIdx+i+7*viewOff);return d}
+function offRange(){const b=baseWeek();if(!b.has)return[0,0];return[Math.min(0,1-b.raw),Math.max(0,(b.tot||b.raw+52)-b.raw)]}
+function weekStep(n){
+  const r=offRange(),v=Math.max(r[0],Math.min(r[1],viewOff+n));
+  if(v===viewOff)return false;
+  viewOff=v;wkAni=n>0?"nxt":"prv";render();return true;
+}
+function weekHome(){if(viewOff){wkAni=viewOff>0?"prv":"nxt";viewOff=0;render()}}
+function rangeTxt(){
+  const a=dateOf(0),b=dateOf(6),M=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
+  return a.getMonth()===b.getMonth()?`${a.getDate()} – ${b.getDate()} ${M[b.getMonth()]}`:`${a.getDate()} ${M[a.getMonth()].slice(0,3)} – ${b.getDate()} ${M[b.getMonth()].slice(0,3)}`;
+}
+const exCount=s=>(s.blocks||[]).reduce((a,b)=>a+(b.ex||[]).reduce((x,e)=>x+(e.ss?e.ss.length:1),0),0);
+
+/* ================= TEKENEN: gedeelde bouwstenen =================
+   Alles hieronder en in de view-functies is uiterlijk volgens STIJLGIDS.md. */
+const ic=(p,c)=>`<svg class="icon${c?" "+c:""}" aria-hidden="true" viewBox="0 0 24 24">${p}</svg>`;
+const IC={
+  k:'<path d="M3.500 9.500v5M7 6.500v11M17 6.500v11M20.500 9.500v5M7 12h10"/>',
+  b:'<path d="M6 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 15l4-7h5l3 7M10 8l4 7M14 8V6h2"/>',
+  r:'<circle cx="15" cy="4.500" r="1.800"/><path d="M13.200 8.500l-3.200 5 3.700 2.300-1.300 5M13.200 8.500l-4-.4-2.400 3M13.200 8.500l2 3.200 3.300.6M10 13.500l-1.700 3.300-4 .2"/>',
+  x:'<path d="M3 12h4l2.500-6 4 12 2.500-6h5"/>',rust:'<path d="M19 14.500A8 8 0 0 1 9.500 5 8 8 0 1 0 19 14.500Z"/>',
+  l:'<path d="m14.500 6-6 6 6 6"/>',n:'<path d="m9.500 6 6 6-6 6"/>',d:'<path d="m6 9.500 6 6 6-6"/>',ok:'<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+  home:'<path d="M4 11.500 12 5l8 6.500V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z"/>',volledig:'<path d="M5 6h14v13H5ZM5 10h14M9 4v4M15 4v4"/>',
+  progressie:'<path d="M5 19v-6M10 19V9M15 19v-8M20 19V5"/>',info:'<path d="M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17ZM12 11v5M12 8v.1"/>'};
+const isK=s=>s.id[0]==="k";
+const kleur=s=>isK(s)?"var(--kracht)":"var(--cardio)";
+const sIc=s=>ic(IC[isK(s)?"k":/fiets|bike|cycl/i.test(s.type)?"b":/lop|loop|run/i.test(s.type)?"r":"x"]);
+const soort=s=>[isK(s)?"Kracht":(s.type||"Cardio"),S.flex?"":(s.when||"").toLowerCase()].filter(Boolean).join(" · ");
+const num=(v,u)=>`<span class="number${String(v).length>9?" lang":""}">${esc(v)}${u?` <small>${esc(u)}</small>`:""}</span>`;
+/* grafieken tekenen pas als hun vak op de pagina staat: render() werkt deze rij af */
+let chq=[];
+const chart=(fn,cls)=>{const id="ch"+chq.length;chq.push(["#"+id,fn]);return `<div id="${id}"${cls?` class="${cls}"`:""}></div>`};
+const allEx=s=>(s.blocks||[]).reduce((a,b)=>a.concat(...(b.ex||[]).map(e=>e.ss?e.ss:[e])),[]);
+const komma=t=>String(t).replace(/(\d)\.(\d)/g,"$1,$2");
+const isPlyo=e=>/^plyo/i.test(String(e[2]));
+/* gelogde sets van een sessie, alleen om te tonen */
+function setStand(s){
+  const day=(isDone(s.id)&&!S.flex)||viewOff||wkOverride!=null?effDate(s):iso(today0());
+  let n=0,d=0;allEx(s).filter(e=>!isPlyo(e)).forEach(e=>{const en=(S.log[lgKey(e)]||[]).find(x=>x.d===day),c=en?en.s.filter(lgOk).length:0;n+=Math.max(lgN(e),en?en.s.length:0);d+=c});
+  return{n,d};
+}
+function minuten(s){const m=String(s.dur||"").match(/(\d+)(?:\s*[–-]\s*(\d+))?\s*(uur|u\b)?/);if(!m)return 35;const v=m[2]?(+m[1]+ +m[2])/2:+m[1];return Math.max(15,Math.min(180,m[3]?v*60:v))}
+/* vorm van een cardiosessie, gelezen uit de opbouw en de zone in het schema */
+function vorm(s){
+  const z=(s.stats||[]).find(x=>/zone/i.test(x[0])),dz=z&&String(z[1]).match(/Z(\d)(?:\s*[–-]\s*Z?(\d))?/i),zn=Math.min(6,Math.max(1,dz?+(dz[2]||dz[1]):2));
+  const H=[0,34,48,64,82,100,110],st=s.steps||[],mn=t=>{const m=String(t).match(/(\d+)(?:[–-](\d+))?\s*min/);return m?(m[2]?(+m[1]+ +m[2])/2:+m[1]):0};
+  const b=(m,h,zone)=>({seconds:m*60,from:h,color:`var(--zone-${zone})`});
+  const rs=st.find(x=>/herstel|rust/i.test(x[0])),rec=rs?mn(rs[1])||2:2,out=[],tail=[];let core=0,side=0;
+  st.forEach(([l,t])=>{
+    if(rs&&l===rs[0])return;
+    if(/warm/i.test(l)){const m=mn(t)||10;out.push({...b(m,30,1),to:46});side+=m;return}
+    if(/cool|uitlopen/i.test(l)){const m=mn(t)||10;tail.push({...b(m,42,1),to:26});side+=m;return}
+    const r=String(t).match(/(\d+)\s*×\s*(\d+(?:,\d+)?)\s*(km|min|sec|m)\b/);
+    if(r){const n=Math.min(20,+r[1]),v=parseFloat(r[2].replace(",",".")),d={km:v*4.2,m:v/1000*4.2,min:v,sec:v/60}[r[3]];for(let i=0;i<n;i++){if(i)out.push(b(rec,28,1));out.push(b(Math.max(.8,d),H[zn],zn))}core=1}
+    else if(/kern/i.test(l)&&mn(t)){out.push(b(mn(t),H[zn],zn));core=1}
+  });
+  if(!core)out.push(b(Math.max(10,minuten(s)-side),H[zn],zn));
+  return out.concat(tail);
+}
+const vormHtml=(s,h)=>chart(el=>Charts.blocks(el,{label:"Opbouw van "+s.title,height:h,max:112,items:vorm(s)}),"vorm");
+/* bovenbalk per scherm */
+function viewBar(){
+  const c=cur(),mid=t=>`<span class="label">${esc(t)}</span>`,terug=`<button class="back" onclick="back()">${ic(IC.l)}Terug</button>`;
+  if(c.v==="detail"){const s=byId(c.id);if(s)return terug+mid(isK(s)?"Kracht":s.type||"Cardio")+(canMove(s)?`<button class="back actie" onclick="mvForm('${s.id}')">${isMissed(s)?"Inhalen":"Verplaats"}</button>`:"<span></span>")}
+  if(c.v==="periode")return terug+"<span></span><span></span>";
+  if(c.v==="schema")return terug+"<span></span><span></span>";
+  const p=ctx(),u=PLAN().gebruiker||"";
+  return `<div class="merk"><img src="icon-192.png" alt="" width="30" height="30"><span><span class="label">Cadence</span>${u?`<span class="muted">${esc(u)}</span>`:""}</span></div><span></span><button class="periode" onclick="nav('periode')"><span><b>${esc(p.has?pLabel():"Startdatum instellen")}</b>${p.has&&p.note?`<span class="muted">${esc(p.note)}</span>`:""}</span>${ic(IC.n)}</button>`;
+}
+const lgFull=id=>{const {key,n}=LG[id],en=lgEntry(key,false);return !!en&&en.s.filter(lgOk).length>=Math.max(n,en.s.length)};
+const dKop=s=>`<div class="dkop"><h1>${esc(s.title)}</h1><p class="muted">${dayTxt(s)} · ${esc([(s.when||"").toLowerCase(),s.sub].filter(Boolean).join(" · "))}</p></div>`;
+function ringen(){
+  const wc=weekCount(),K=ALL.filter(isK),C=ALL.filter(s=>!isK(s)),n=L=>L.filter(s=>isDone(s.id)).length;
+  const r=(lab,d,t,c)=>`<div class="dial"><div class="ring${d?"":" nul"}" role="img" aria-label="${lab}: ${d} van ${t}" style="--value:${t?d/t*100:0};--color:${c}"><svg aria-hidden="true" viewBox="0 0 180 180"><circle class="bg" cx="90" cy="90" r="84"/><circle class="fg" cx="90" cy="90" r="84" pathLength="100"/></svg><div class="content"><span class="number">${d}<small>/${t}</small></span></div></div><span class="label">${lab}</span></div>`;
+  return `<section class="card week-stand"><div class="card-head"><h2 class="label">${viewOff?"Gekozen week":"Deze week"}</h2><span class="muted">${wc.dd} van ${wc.y} sessies${wc.extra?` · ${wc.extra} extra`:""}</span></div>
+  <div class="dials">${K.length?r("Kracht",n(K),K.length,"var(--kracht)"):""}${C.length?r("Cardio",n(C),C.length,"var(--cardio)"):""}${r("Totaal",wc.dd,wc.y,"var(--good)")}</div></section>`;
+}
+function lgStepper(id,hid){
+  const b=(f,d,l)=>`<button class="button" aria-label="${l}" onclick="lgStep('${id}',${f},${d})">${d<0?"−":"+"}</button>`;
+  return `<div class="lgst" id="${id}t"${hid?" hidden":""}><span>${b(0,-1,"2,5 kg minder")}<span class="muted">kg</span>${b(0,1,"2,5 kg meer")}</span><span>${b(1,-1,"1 herhaling minder")}<span class="muted">reps</span>${b(1,1,"1 herhaling meer")}</span></div>`;
+}
+function lgMove(id){
+  const st=document.getElementById(id+"t"),b=document.getElementById(id+"b");if(!st||!b)return;
+  const r=[...b.querySelectorAll(".lgr")].find(x=>!x.querySelector(".lc").classList.contains("on"));
+  st.hidden=!r;if(r)r.after(st);
+}
+function lgStep(id,f,dir){
+  const st=document.getElementById(id+"t"),row=st&&st.previousElementSibling;if(!row||!row.matches(".lgr"))return;
+  const {key,name}=LG[id],i=[...row.parentNode.querySelectorAll(".lgr")].indexOf(row),h=lgHint(key,i),en=lgEntry(key,true);
+  while(en.s.length<=i)en.s.push(["","",0]);
+  const s=en.s[i]=en.s[i]||["","",0],v=(parseFloat(String(s[f]!==""?s[f]:h[f]).replace(",","."))||0)+dir*(f?1:2.5);
+  s[f]=String(Math.round(Math.max(f?1:0,v)*100)/100);row.querySelector(f?".lr":".lw").value=s[f].replace(".",",");
+  S.names[key]=name;save();lgHints(id);
+}
+function krachtStand(s){
+  const q=setStand(s),toon=q.d||!isDone(s.id),[v,u]=durParts(s.dur);
+  return `<div class="strip2"><span><span class="label">${toon?"Sets gelogd":"Sets"}</span><span class="number">${toon?`${q.d} <small>van ${q.n}</small>`:q.n}</span></span>${v?`<span><span class="label">Duur</span>${num(v,u)}</span>`:""}</div>${toon?`<span class="progress" style="--value:${q.n?q.d/q.n*100:0}%;--color:${q.d>=q.n&&q.n?"var(--good)":"var(--c)"}"></span>`:""}`;
+}
+function weekSoort(n){const o=wkOverride;wkOverride=n;const c=ctx();wkOverride=o;return c}
+function trendTeken(el,ser,si){
+  let lo=Math.min(...ser.map(x=>x.v)),hi=Math.max(...ser.map(x=>x.v));const p=Math.max(2,(hi-lo)*.2);
+  lo=Math.max(0,Math.floor((lo-p)/2)*2);hi=Math.ceil((hi+p)/2)*2;
+  const n=ser.length,mid=Math.round((lo+hi)/2),X=i=>n<2?300:30+i*270/(n-1),Y=v=>84-(v-lo)/(hi-lo)*80;
+  Charts.trend(el,{label:"Geschat 1RM over tijd",values:ser.map(x=>x.v),labels:ser.map((x,i)=>i===0||i===n-1?dShort(x.d):""),min:lo,max:hi,guides:[hi,mid,lo]});
+  const step=n>1?270/(n-1):60,x=X(si).toFixed(1);
+  $(el).firstChild.insertAdjacentHTML("beforeend",`<g class="punten">${ser.map((s,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(s.v).toFixed(1)}" r="2"/>`).join("")}</g><path class="kies" d="M${x} 4V84"/><circle class="kiesring" cx="${x}" cy="${Y(ser[si].v).toFixed(1)}" r="6"/>${ser.map((s,i)=>`<rect x="${(X(i)-step/2).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="92" fill="transparent" onclick="progSel(${i})" style="cursor:pointer"/>`).join("")}`);
+}
+function weekVolume(key){
+  const m0=monday(today0()),W=Array.from({length:8},(_,i)=>{const d=new Date(m0);d.setDate(d.getDate()-7*(7-i));return{k:iso(d),name:d.getDate()+"/"+(d.getMonth()+1),v:0}});
+  (S.log[key]||[]).forEach(en=>{const d=parseD(en.d),w=d&&W.find(x=>x.k===iso(monday(d)));if(w)en.s.filter(lgOk).forEach(s=>w.v+=(parseFloat(s[0])||0)*(parseInt(s[1])||0))});
+  const mx=Math.max(...W.map(x=>x.v));if(!mx)return "";
+  const t=Math.pow(10,Math.floor(Math.log10(mx))),top=[1,1.5,2,3,4,5,6,8,10].map(x=>x*t).find(x=>x>=mx);
+  return `<section class="card"><div class="card-head"><h2 class="label">Volume per week</h2><span class="muted">kg × reps</span></div>${chart(el=>Charts.bars(el,{label:"Volume per week",guides:[top,top/2,0],items:W.map(x=>({name:x.name,to:x.v||null,value:x.v?Math.round(x.v):"",color:"var(--kracht)"}))}))}</section>`;
+}
+
+/* ================= VIEWS ================= */
+function ck(id){return `<button class="ck ${isDone(id)?"on":""}${isDone(id)&&lastTog===id?" pop":""}" role="checkbox" aria-checked="${isDone(id)}" aria-label="Gedaan" onclick="toggleDone('${id}',event)">${ic(IC.ok)}</button>`}
+function durParts(d){const m=String(d||"").match(/^([\d–~,.\-]+)\s*(min|uur|km|u)?$/i);return m?[m[1],(m[2]||"")]:[String(d||""),""]}
+function sessCard(s){
+  const [v,u]=isK(s)?[String(exCount(s)),"oefeningen"]:durParts(s.dur);
+  return `<div class="card sess ${isDone(s.id)?"isdone":""}" style="--c:${kleur(s)}" onclick="nav('detail','${s.id}')"><span class="soort">${sIc(s)}</span>
+   <div class="vul"><span class="label">${esc(soort(s))}</span><h3>${esc(s.title)}</h3>${s.sub?`<span class="muted">${esc(s.sub)}</span>`:""}${!S.flex&&isMissed(s)?`<span class="label caution">Gemist</span>`:""}${!S.flex&&S.mv[dk(s.id)]&&effDay(s)!==s.day?`<span class="muted">Verplaatst · was ${esc(SHORT[s.day].toLowerCase())}</span>`:""}${S.flex&&fxList(s.id).length?`<span class="muted good">Gedaan ${fxList(s.id).map(fmtD).join(", ")}${fxList(s.id).length>1?" · "+(fxList(s.id).length-1)+" extra":""}</span>`:""}</div>
+   ${v?`<span class="maat">${num(v)}${u?`<span class="muted">${esc(u)}</span>`:""}</span>`:""}${ck(s.id)}</div>`;
+}
+function nextSess(){
+  for(let d=todayIdx;d<7;d++){const s=dayList(d).find(x=>!isDone(x.id));if(s)return{s,lab:d===todayIdx?"vandaag":d===todayIdx+1?"morgen":DAYS[d].toLowerCase()}}
+  for(let d=0;d<7;d++)if(WEEK[d].length)return{s:WEEK[d][0],lab:"volgende week · "+DAYS[d].toLowerCase()};
+  return null;
+}
+/* grote kaart: de eerstvolgende sessie, op zijn eigen plek in de lijst */
+function heroCard(s){
+  const k=isK(s),[v,u]=durParts(s.dur),q=k?setStand(s):null;
+  return `<div class="card hero" style="--c:${kleur(s)}" onclick="nav('detail','${s.id}')"><div class="card-head"><span class="label soort">${sIc(s)}${esc(soort(s))}</span>${ck(s.id)}</div><h2>${esc(s.title)}</h2>${s.sub?`<p class="muted">${esc(s.sub)}</p>`:""}
+    ${k?`<div class="setlijn"><span class="progress" style="--value:${q.n?q.d/q.n*100:0}%;--color:var(--c)"></span><span class="muted">${esc(exCount(s)+" oefeningen · "+(q.d?q.d+" van "+q.n+" sets":q.n+" sets"))}</span></div>`:vormHtml(s,64)}
+    <div class="voet">${num(v,u)}<span class="button go">Open</span></div></div>`;
+}
+function flexList(){
+  const {todo,done}=fxList2(),kop=(t,n)=>`<div class="kop"><span class="label">${t}</span><span class="number">${n}</span></div>`;
+  return `${todo.length?kop("Nog te doen",todo.length)+todo.map((s,i)=>i||viewOff?sessCard(s):heroCard(s)).join(""):""}
+  ${done.length?kop("Gedaan",done.length)+done.map(sessCard).join(""):""}
+  ${!todo.length?`<div class="card leeg">${ic(IC.ok)}<h3>Alles gedaan</h3><p class="muted">Alle sessies van deze week zijn klaar. Een extra sessie kan altijd.</p></div>`:""}
+  <button class="button breed" onclick="fxForm(null)">Extra sessie toevoegen</button>`;
+}
+function selectDay(i){selDay=i;render()}
+function viewHome(){
+  const r=PLAN().rust||{},list=dayList(selDay),d=dateOf(selDay),dl=dayLoadEff(selDay),ms=missedList();
+  const today=!viewOff&&selDay===todayIdx,first=today?list.find(s=>!isDone(s.id)):null;
+  const nx=today&&!S.flex&&!first?nextSess():null,sl=wkAni?" sl-"+wkAni:"";
+  const dag=i=>{const L=dayList(i),x=dayLoadEff(i);return `<div class="day${i===selDay?" sel":""}${i===todayIdx&&!viewOff?" today":""}"><button class="dagknop" aria-pressed="${i===selDay}" onclick="selectDay(${i})"><span class="label">${SHORT[i]}</span>${num(dateOf(i).getDate())}<span class="load ${x}">${LOADTXT[x]}</span></button>${L.map(s=>`<div class="wses${isDone(s.id)?" isdone":""}" style="--c:${kleur(s)}" onclick="nav('detail','${s.id}')">${sIc(s)}<span class="vul">${esc(s.title)}<span class="muted">${esc([s.dur,isMissed(s)?"gemist":""].filter(Boolean).join(" · "))}</span></span>${ck(s.id)}</div>`).join("")||`<span class="muted">Rustdag</span>`}</div>`};
+  return `<div class="fade thuis${S.flex?" vrij":""}">
+  <section class="weekdeel"><div class="wkbar stepper"><button class="tap" onclick="weekStep(-1)" aria-label="Vorige week" ${viewOff<=offRange()[0]?"disabled":""}>${ic(IC.l)}</button>
+    ${viewOff?`<button class="wt" onclick="weekHome()"><span class="label">${esc(rangeTxt())}</span><span class="muted">Terug naar deze week</span></button>`:`<div class="wt"><span class="label">${esc(rangeTxt())}</span></div>`}
+    <button class="tap" onclick="weekStep(1)" aria-label="Volgende week" ${viewOff>=offRange()[1]?"disabled":""}>${ic(IC.n)}</button></div>
+    ${S.flex?"":`<div class="strip${sl}">${DAYS.map((dn,i)=>{const L=dayList(i);return `<button class="dy${i===todayIdx&&!viewOff?" today":""}" aria-pressed="${i===selDay}" aria-label="${dn} ${dateOf(i).getDate()}: ${L.map(s=>esc(s.title)+(isDone(s.id)?", gedaan":"")).join(" en ")||"rust"}" onclick="selectDay(${i})"><span class="label">${SHORT[i]}</span>${num(dateOf(i).getDate())}<span class="dots">${L.map(s=>`<i class="${isDone(s.id)?"f":""}" style="--c:${kleur(s)}"></i>`).join("")}</span></button>`}).join("")}</div>
+    <div class="week${sl}">${DAYS.map((_,i)=>dag(i)).join("")}</div>`}</section>
+  <section class="nu${sl}"><div class="dagkop"><div><h1>${S.flex?(viewOff?"Gekozen week":"Deze week"):today?"Vandaag":DAYS[selDay]}</h1>${S.flex?"":`<span class="muted">${esc(d.toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"}))}</span>`}</div>${S.flex?"":`<span class="load ${dl}">${LOADTXT[dl]}</span>`}</div>
+  ${S.flex?flexList():(list.length?list.map(s=>s===first?heroCard(s):sessCard(s)).join(""):`<div class="card leeg">${ic(IC.rust)}<h3>Rustdag</h3><p class="muted">${esc(r.activiteit||"Neem rust en herstel.")}</p></div>`)}
+  ${nx?`<button class="card sess" style="--c:${kleur(nx.s)}" onclick="nav('detail','${nx.s.id}')"><span class="soort">${sIc(nx.s)}</span><span class="vul"><span class="label">Hierna · ${esc(nx.lab)}</span><span class="titel">${esc(nx.s.title)}</span></span><span class="muted">${esc(nx.s.dur||"")}</span>${ic(IC.n)}</button>`:""}</section>
+  <aside class="stand">${!S.flex&&ms.length?`<div class="notice mis"><span>${ms.length} ${ms.length===1?"sessie":"sessies"} gemist</span><button class="button" onclick="missedDlg()">Inhalen</button></div>`:""}${ringen()}</aside></div>`;
+}
+/* ================= LOGBOEK (kracht) ================= */
+const LG={},lgOpen=new Set();
+const lgKey=e=>String(e[1]).toLowerCase().replace(/\s+/g," ").trim();
+const lgId=k=>"lg"+Math.abs([...k].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7));
+function lgN(e){const m=String(e[3]).match(/^\s*(\d+)(?:.*\+\s*(\d+))?/);return Math.min(10,m?(+m[1])+(+m[2]||0):3)||3}
+function lgEntry(key,create){
+  let a=S.log[key];if(!a){if(!create)return null;a=S.log[key]=[]}
+  const t=iso(today0());let en=a.find(x=>x.d===t);
+  if(!en&&create){en={d:t,s:[]};a.push(en);a.sort((x,y)=>x.d<y.d?-1:1)}
+  return en||null;
+}
+const lgOk=s=>!!(s&&s[2]&&(s[0]!==""||s[1]!==""));
+function lgPrev(key){const a=S.log[key]||[],t=iso(today0());for(let i=a.length-1;i>=0;i--)if(a[i].d<t&&a[i].s.some(lgOk))return a[i];return null}
+/* voorstel voor set i: gewicht van de vorige set van vandaag, anders dat van de vorige keer */
+function lgHint(key,i){
+  const en=lgEntry(key,false),pv=lgPrev(key),ps=pv?pv.s.filter(lgOk):[],p=ps[i]||ps[ps.length-1]||null;
+  let q=null;if(en)for(let j=i-1;j>=0&&!q;j--)if(lgOk(en.s[j]))q=en.s[j];
+  if(!q)return p?[p[0],p[1]]:["",""];
+  return [q[0],p&&p[1]!==""&&parseFloat(p[0])===parseFloat(q[0])?p[1]:q[1]];
+}
+function lgSummary(id){
+  const {key,n}=LG[id],en=lgEntry(key,false),pv=lgPrev(key);
+  const done=en?en.s.filter(lgOk).length:0;
+  if(done)return {t:`Vandaag: ${done} van ${Math.max(n,en.s.length)} sets gelogd`,ok:1};
+  if(pv){
+    const ss=pv.s.filter(lgOk),ws=[...new Set(ss.map(s=>s[0]||"–"))];
+    const txt=ws.length===1?`${ws[0]} kg × ${ss.map(s=>s[1]||"–").join(" · ")}`:ss.map(s=>(s[0]||"–")+"×"+(s[1]||"–")).join(" · ");
+    return {t:"Vorige keer: "+txt,ok:0};
+  }
+  return {t:"Tik om te loggen",ok:0,dim:1};
+}
+function lgPanel(id){
+  const {key,n}=LG[id],en=lgEntry(key,false),pv=lgPrev(key),cnt=Math.max(n,en?en.s.length:0),f=v=>String(v).replace(".",",");
+  let act=-1;
+  const rows=Array.from({length:cnt},(_,i)=>{
+    const s=(en&&en.s[i])||["","",0],p=pv?(pv.s[i]||pv.s[pv.s.length-1]):null,pp=lgOk(p)?p:null,h=lgHint(key,i);
+    if(act<0&&!lgOk(s))act=i;
+    return `<div class="lgr"><span class="n">${num(i+1)}<span class="pv">${pp?esc(f(pp[0])||"–")+"×"+esc(pp[1]||"–"):"–"}</span></span><input class="lw field" inputmode="decimal" aria-label="Gewicht set ${i+1}" placeholder="${esc(f(h[0])||"kg")}" value="${esc(f(s[0]))}" onfocus="this.select()" oninput="lgIn('${id}',${i},0,this)" onchange="lgMove('${id}');lgCheck()"><input class="lr field" inputmode="numeric" aria-label="Reps set ${i+1}" placeholder="${esc(h[1]||"reps")}" value="${esc(s[1])}" onfocus="this.select()" oninput="lgIn('${id}',${i},1,this)" onchange="lgMove('${id}');lgCheck()"><button class="lc ${lgOk(s)?"on":""}" onclick="lgTick('${id}',${i},this);lgMove('${id}')" aria-label="Set ${i+1} afvinken">${ic(IC.ok)}</button></div>${act===i?lgStepper(id):""}`;
+  }).join("");
+  return `<div class="lgh muted"><span>Vorig</span><span>kg</span><span>reps</span><span></span></div>${rows}${act<0?lgStepper(id,1):""}<button class="button quiet lgadd" onclick="lgAdd('${id}')">+ Set toevoegen</button>`;
+}
+function lgRefresh(id){
+  const el=document.getElementById(id+"s"),s=lgSummary(id);
+  if(el){el.textContent=komma(s.t);el.className="muted lgs"+(s.ok?" good":"")+(s.dim?" dim":"");el.closest(".exw").classList.toggle("klaar",lgFull(id))}
+  const h=$("#kh"),x=cur().v==="detail"?byId(cur().id):null;if(h&&x)h.innerHTML=krachtStand(x);
+}
+function lgToggle(id){
+  if(lgOpen.has(id))lgOpen.delete(id);else lgOpen.add(id);
+  const p=document.getElementById(id+"p");if(p){p.hidden=!lgOpen.has(id);p.parentNode.classList.toggle("open",!p.hidden);p.previousElementSibling.setAttribute("aria-expanded",!p.hidden)}
+}
+const lgAuto=new Set(),lgAsked=new Set();
+function lgHints(id){
+  const p=document.getElementById(id+"p");if(!p)return;
+  p.querySelectorAll(".lgr").forEach((r,i)=>{const h=lgHint(LG[id].key,i);r.querySelector(".lw").placeholder=String(h[0]||"kg").replace(".",",");r.querySelector(".lr").placeholder=h[1]||"reps"});
+}
+/* zodra de reps zijn ingevuld telt de set mee; een leeg gewicht wordt overgenomen */
+function lgIn(id,i,f,el){
+  const {key,name}=LG[id],h=lgHint(key,i),en=lgEntry(key,true),row=el.parentNode;
+  while(en.s.length<=i)en.s.push(["","",0]);
+  const s=en.s[i]=en.s[i]||["","",0];
+  s[f]=el.value.trim().replace(",",".").slice(0,7);
+  if(f===1&&s[1]!==""&&s[0]===""&&h[0]!==""){s[0]=h[0];row.querySelector(".lw").value=String(h[0]).replace(".",",")}
+  if(s[1]===""){s[2]=0;lgAuto.delete(id+"|"+i)}
+  else if(!s[2]){s[2]=1;lgAuto.add(id+"|"+i)}
+  row.querySelector(".lc").classList.toggle("on",lgOk(s));
+  S.names[key]=name;save();lgRefresh(id);lgHints(id);
+}
+function lgTick(id,i,btn){
+  const {key,name}=LG[id],h=lgHint(key,i),en=lgEntry(key,true),a=id+"|"+i;
+  while(en.s.length<=i)en.s.push(["","",0]);
+  const s=en.s[i]=en.s[i]||["","",0];
+  const row=btn.parentNode,wi=row.querySelector(".lw"),ri=row.querySelector(".lr");
+  if(lgOk(s)){
+    /* net automatisch afgevinkt tijdens het typen: de eerste tik bevestigt, pas de tweede zet hem uit */
+    if(lgAuto.delete(a))return lgCheck();
+    s[2]=0;
+  }else{
+    if(s[0]==="")s[0]=h[0];
+    if(s[1]==="")s[1]=h[1];
+    wi.value=String(s[0]).replace(".",",");ri.value=s[1];
+    if(s[1]===""){s[2]=0;save();toast("Vul eerst je reps in");ri.focus();return}
+    s[2]=1;try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}
+  }
+  btn.classList.toggle("on",!!s[2]);
+  S.names[key]=name;save();lgRefresh(id);lgHints(id);lgCheck();
+}
+/* alle sets van de sessie gelogd: vraag of de sessie klaar is */
+function lgAllDone(s){
+  const ex=(s.blocks||[]).reduce((a,b)=>a.concat(...(b.ex||[]).map(e=>e.ss?e.ss:[e])),[]).filter(e=>!/^plyo/i.test(String(e[2])));
+  return ex.length>0&&ex.every(e=>{const en=lgEntry(lgKey(e),false);return !!en&&en.s.filter(lgOk).length>=lgN(e)});
+}
+function lgCheck(){
+  const c=cur(),s=c.v==="detail"?byId(c.id):null;
+  if(!s||wkOverride!=null||viewOff||isDone(s.id)||lgAsked.has(dk(s.id))||!lgAllDone(s))return;
+  lgAsked.add(dk(s.id));
+  ask("Sessie klaar?","Je hebt alle sets van "+s.title+" gelogd.","Markeer als gedaan",()=>{if(!isDone(s.id))toggleDone(s.id)});
+}
+function lgAdd(id){
+  const en=lgEntry(LG[id].key,true),n=Math.max(LG[id].n,en.s.length);
+  while(en.s.length<n)en.s.push(["","",0]);
+  en.s.push(["","",0]);save();
+  document.getElementById(id+"b").innerHTML=lgPanel(id);lgRefresh(id);
+}
+function exportLog(){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({cadenceLog:1,log:S.log,names:S.names},null,1)],{type:"application/json"}));
+  a.download="cadence-logboek-"+iso(today0())+".json";document.body.appendChild(a);a.click();a.remove();
+}
+function importLog(inp){
+  const f=inp.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const o=JSON.parse(r.result);if(!o||!o.log||typeof o.log!=="object")throw 0;
+      let n=0;
+      Object.keys(o.log).forEach(k=>{
+        if(!Array.isArray(o.log[k]))return;
+        const a=S.log[k]||(S.log[k]=[]);
+        o.log[k].forEach(en=>{if(en&&/^\d{4}-\d{2}-\d{2}$/.test(en.d)&&Array.isArray(en.s)){const i=a.findIndex(x=>x.d===en.d);if(i>=0)a[i]=en;else a.push(en);n++}});
+        a.sort((x,y)=>x.d<y.d?-1:1);
+      });
+      if(o.names&&typeof o.names==='object')Object.keys(o.names).forEach(k=>{if(typeof o.names[k]==='string')S.names[k]=o.names[k]});
+      save();render();toast(n+" logs geladen");
+    }catch(e){tell("Dit is geen geldig logboek.")}
+  };
+  r.readAsText(f);inp.value="";
+}
+/* dichtgeklapt: oefening, sets en vorige keer. Uitleg en logboek staan achter een tik */
+function exRow(e){
+  const plyo=isPlyo(e),key=lgKey(e),id=lgId(key),open=lgOpen.has(id),sr=e[3]+" × "+e[4];
+  if(!plyo)LG[id]={key,n:lgN(e),name:String(e[1])};
+  const s=plyo?{t:"Bekijk uitleg",dim:1}:lgSummary(id);
+  return `<div class="exw${open?" open":""}${!plyo&&lgFull(id)?" klaar":""}"><button class="row ex" aria-expanded="${open}" onclick="lgToggle('${id}')"><span class="badge">${num(e[0])}${ic(IC.ok)}</span><span class="vul"><span class="nm">${esc(e[1])}${e[8]?` <i class="tag">Aangepast</i>`:""}</span><span class="muted lgs${s.ok?" good":""}${s.dim?" dim":""}" id="${id}s">${esc(komma(s.t))}</span></span><span class="number sr${sr.length>12?" lang":""}">${esc(sr)}</span>${ic(IC.d,"pijl")}</button>
+  <div class="lg" id="${id}p" ${open?"":"hidden"}><div class="lgi"><b>${esc([e[5],e[6]?"Rust "+e[6]:""].filter(Boolean).join(" · "))}</b><span class="muted">${esc(e[2])}</span>${e[7]?`<p class="muted">${esc(e[7])}</p>`:""}</div>${plyo?"":`<div id="${id}b">${lgPanel(id)}</div>`}</div></div>`;
+}
+function banHtml(s){return s.ban&&s.ban.length?`<section class="card ban"><h2 class="label">Deze periode</h2>${s.ban.map(x=>`<p>${esc(x)}</p>`).join("")}</section>`:""}
+const dayTxt=s=>DAYS[effDay(s)]+(effDay(s)!==s.day?" (was "+DAYS[s.day].toLowerCase()+")":"");
+function detailKracht(s){
+  let h=`<section class="card stand1" id="kh" style="--c:${kleur(s)}">${krachtStand(s)}</section>`+banHtml(s);
+  if(s.pre)h+=`<section class="card"><h2 class="label">Warming-up</h2><p>${esc(s.pre.replace(/^Warming-up:\s*/,""))}</p></section>`;
+  let o="";
+  (s.blocks||[]).forEach((b,bi)=>{
+    let inner="",open=[];
+    const flush=()=>{if(open.length){inner+=`<div class="card list">${open.join("")}</div>`;open=[]}};
+    (b.ex||[]).forEach(e=>{
+      if(e.ss){flush();inner+=`<div class="card list ss"><span class="label sshead">Superset</span>${e.ss.map(exRow).join("")}</div>`}
+      else open.push(exRow(e));
+    });
+    flush();
+    if(b.t){
+      const key=s.id+"|"+bi,n=(b.ex||[]).reduce((a,e)=>a+(e.ss?e.ss.length:1),0);
+      o+=`<details class="blk" ${blkClosed.has(key)?"":"open"} ontoggle="blkTog('${key}',this.open)"><summary><span><h2 class="section-title">${esc(b.t)}</h2><span class="muted">${n} oefening${n===1?"":"en"}</span></span>${ic(IC.d,"pijl")}</summary>${b.n?`<p class="muted">${esc(b.n)}</p>`:""}${inner}</details>`;
+    }else o+=`<div class="blk">${b.n?`<p class="muted">${esc(b.n)}</p>`:""}${inner}</div>`;
+  });
+  return `<div class="tweeluik">${dKop(s)}<div class="stack">${h}</div><div class="stack">${o}</div></div>`;
+}
+function detailCardio(s){
+  const [v,u]=durParts(s.dur),st=(s.stats||[]).filter(x=>x[1]),groot=x=>String(x[1]).length>16;
+  /* een los klein vak krijgt de volle breedte, zodat er geen gat valt */
+  let los=-1;st.forEach((x,i)=>{if(groot(x))los=-1;else los=los<0?i:-1});if(los>=0&&st.slice(los+1).some(x=>!groot(x)))los=-1;
+  return `<div class="tweeluik">${dKop(s)}<div class="stack"><section class="card stand1" style="--c:${kleur(s)}">${v?`<div class="strip2"><span><span class="label">Duur</span>${num(v,u)}</span></div>`:""}${vormHtml(s,96)}</section>${banHtml(s)}
+  ${st.length?`<div class="cijfers">${st.map((x,i)=>`<div class="card${groot(x)||i===los?" breed":""}"><span class="label">${esc(x[0])}</span><span class="number lang">${esc(x[1]).replace(/ ?(\/km|km|rpm)$/,' <small>$1</small>')}</span></div>`).join("")}</div>`:""}</div>
+  <div class="stack">${(s.steps||[]).length?`<section class="card"><h2 class="label">Opbouw</h2>${s.steps.map(x=>`<div class="stap"><span class="label">${esc(x[0])}</span><p>${esc(x[1])}</p></div>`).join("")}</section>`:""}
+  ${s.note?`<section class="card"><h2 class="label">Let op</h2><p>${esc(s.note)}</p></section>`:""}</div></div>`;
+}
+function viewDetail(id){
+  const s=byId(id);if(!s)return viewHome();
+  const d=isDone(id);
+  return `<div class="fade">${isK(s)?detailKracht(s):detailCardio(s)}
+  ${wkOverride!=null?`<p class="muted">Zo ziet deze sessie eruit in week ${wkOverride}.</p>`:""}<button class="button breed ${d?"gedaan":"go"}" onclick="toggleDone('${id}')">${d?ic(IC.ok):""}${S.flex?(d?`Gedaan ${fxList(id).map(fmtD).join(", ")} · tik voor opties`:"Markeer als gedaan"):d?"Gedaan · tik om te herstellen":"Markeer als gedaan"}</button></div>`;
+}
+
+function viewPeriode(){
+  const c=ctx(),p=PLAN(),B=p.blokken||[],tot=Math.min(104,totalWeeks()),rows=x=>x.map(y=>`<div class="stap"><span class="label">${y[0]}</span><p>${esc(y[1])}</p></div>`).join("");
+  let off=0;
+  const tl=hasBlokken()?B.map((b,bi)=>{
+    const len=blokLen(b),o=off;off+=len;
+    const cells=Array.from({length:len},(_,i)=>{
+      const abs=o+i+1,w=i+1,st=!c.has?"":abs<c.abs?"p":abs===c.abs?"n":"";
+      const dl=adaptOn()&&(w===4||w===8)?" d":"";
+      return `<div class="cell ${st}${dl}">${num(abs)}</div>`;
+    }).join("");
+    return `<div class="tlb"><div class="card-head"><span class="label">Blok ${b.n}${bi===c.blok-1&&c.has?` <i class="tag">Nu</i>`:""}</span><span class="muted">${esc(b.focus||"")}</span></div><div class="tlr" style="grid-template-columns:repeat(${Math.min(len,8)},minmax(0,1fr))">${cells}</div></div>`;
+  }).join(""):"";
+  const lijn=c.has&&tot>1?chart(el=>Charts.blocks(el,{label:`Weekvolume over ${tot} weken`,height:56,max:104,now:c.abs-1+(todayIdx+.5)/7,items:Array.from({length:tot},(_,i)=>{const w=weekSoort(i+1),laag=w.deload||w.taper;return{seconds:1,from:laag?58:w.instap?78:100,color:laag?"var(--zone-1)":"var(--data-1)"}})}),"vorm"):"";
+  const bl=hasBlokken()?(B[c.blok-1]||B[0]):null;
+  const lines=bl?[["Doel 5 km",bl.goal],["Weekvolume",bl.km],["Hardlopen",bl.run],["Kracht & plyo",bl.kr]].filter(x=>x[1]):[];
+  const fl=[];
+  if(c.instap)fl.push(["Instapweken","~26–28 km/week: 4 × 800 m (ma), 2 × 10 min tempo (vr), 55 min long run (za)"]);
+  if(c.deload)fl.push(["Deload","Hardlopen −25–30%, plyo alleen lichte pogo hops, kracht op halve sets met RIR 3"]);
+  if(c.taper)fl.push(["Taper","Weekvolume −30%, intensiteit blijft"]);
+  return `<div class="fade"><div class="dkop"><h1>Periode</h1><p class="muted">${esc(p.naam||"")}</p></div><div class="grid boven">
+  <section class="card stand1">${c.has?`<div class="strip2"><span><span class="label">Week</span><span class="number">${c.abs} <small>${c.tot?`van ${c.tot} weken`:"weken bezig"}</small></span></span></div><p class="muted">${esc(pLabel())}${c.note?" · "+esc(c.note):""}</p>${lijn}`:`<p>Stel in wanneer je schema begint. De app houdt daarna zelf bij in welke week en welk blok je zit.</p>`}</section>
+  <section class="card"><h2 class="label">Week 1 begint</h2><div class="stapel">${startPick()}</div><p class="muted">Een week loopt van maandag tot en met zondag. Cardio en Kracht passen zich elke week vanzelf aan.</p></section>
+  ${tl?`<section class="card"><h2 class="label">Overzicht</h2>${tl}${adaptOn()?`<div class="uitleg muted"><span><i class="n"></i>nu</span><span><i class="p"></i>voorbij</span><span><i class="d"></i>deload</span></div>`:""}</section>`:""}
+  ${fl.length?`<section class="card"><h2 class="label">Deze week</h2>${rows(fl)}</section>`:""}
+  ${lines.length?`<section class="card"><h2 class="label">${esc(bl.focus||"Dit blok")}</h2>${rows(lines)}</section>`:""}
+  </div></div>`;
+}
+
+function infoRows(rows){
+  return rows.map(r=>String(r[1]).length>46?`<div class="stap"><span class="label">${esc(r[0])}</span><p>${esc(r[1])}</p></div>`:`<div class="row kv"><span class="muted">${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join("");
+}
+function viewInfo(){
+  const p=PLAN(),c=ctx();
+  const seg=(lab,opts,val,fn)=>`<div class="segment" role="group" aria-label="${lab}">${opts.map(x=>`<button aria-pressed="${val===x[0]}" onclick="${fn}(${typeof x[0]==="string"?"'"+x[0]+"'":x[0]})">${x[1]}</button>`).join("")}</div>`;
+  const secs=(p.info||[]).map(sec=>{
+    let body="";
+    if(sec.blokken&&hasBlokken()){
+      body=p.blokken.map((b,bi)=>`<div class="tlb"><div class="card-head"><span class="label">Blok ${b.n} · week ${esc(b.w||"")}${bi===c.blok-1&&c.has?` <i class="tag">Nu</i>`:""}</span><span class="number">${esc(b.goal||"")}</span></div>
+        ${b.focus?`<p>${esc(b.focus)}</p>`:""}${b.km?`<div class="stap"><span class="label">Weekvolume</span><p>${esc(b.km)}</p></div>`:""}${b.run?`<div class="stap"><span class="label">Hardlopen</span><p>${esc(b.run)}</p></div>`:""}${b.kr?`<div class="stap"><span class="label">Kracht & plyo</span><p>${esc(b.kr)}</p></div>`:""}</div>`).join("");
+    }else if(sec.blokken)return "";
+    else if(sec.punten)body=`<ul>${sec.punten.map(t=>{const k=t.indexOf(":");return k>0&&k<40?`<li><b>${esc(t.slice(0,k+1))}</b>${esc(t.slice(k+1))}</li>`:`<li>${esc(t)}</li>`}).join("")}</ul>`;
+    else body=infoRows(sec.rijen||[]);
+    return `<section class="card"><h2 class="label">${esc(sec.titel)}</h2>${body}</section>`;
+  }).join("");
+  return `<div class="fade"><div class="dkop"><h1>Info</h1><p class="muted">${esc(p.naam||"Schema")}</p>${p.profiel?`<p class="muted">${esc(p.profiel)}</p>`:""}</div><div class="grid boven">
+  <section class="card list"><button class="row" onclick="nav('schema')"><span class="vul">Schema beheren<span class="muted">${S.plan?"Eigen schema geladen":"Standaard schema"} · delen of laden</span></span>${ic(IC.n)}</button>
+  <button class="row" onclick="calDialog()"><span class="vul">Zet schema in agenda<span class="muted">Sessies als afspraken voor Apple Agenda, met herinnering</span></span>${ic(IC.n)}</button></section>
+  <section class="card"><h2 class="label">Sessies inplannen</h2>${seg("Sessies inplannen",[[0,"Vaste dagen"],[1,"Flexibel"]],S.flex?1:0,"setFlex")}<p class="muted">${S.flex?"Flexibel: je doet de sessies van de week op de dag die jou uitkomt. Je ziet wat nog moet en wat klaar is. Doe je er meer dan gepland, dan staat dat erbij, bijvoorbeeld 3/2.":"Vaste dagen: elke sessie staat op een vaste dag van de week."}</p></section>
+  <section class="card"><h2 class="label">Logboek</h2><p class="muted">${Object.keys(S.log).length} oefeningen gelogd · bewaar een back-up</p><div class="controls"><button class="button" onclick="exportLog()">Logboek exporteren</button><label class="button bestand">Logboek importeren<input type="file" accept=".json,application/json" onchange="importLog(this)"></label></div></section>
+  <section class="card"><h2 class="label">Weergave</h2><p class="muted">Thema</p>${seg("Thema",[["auto","Automatisch"],["light","Licht"],["dark","Donker"]],S.theme,"setTheme")}<p class="muted">Tekstgrootte</p>${seg("Tekstgrootte",[[0,"Normaal"],[1,"Groot"],[2,"Extra groot"]],S.size,"setSize")}</section>
+  ${secs}</div></div>`;
+}
+
+/* ================= AGENDA (.ics) ================= */
+const CALD={m:"07:00",d:"12:00",a:"18:00",al:60,fut:1};
+function calCfg(){return Object.assign({},CALD,S.cal||{})}
+function calDialog(){
+  const c=calCfg(),T=[];for(let hh=5;hh<=22;hh++)["00","30"].forEach(m=>T.push(pad(hh)+":"+m));
+  const rij=(id,l,o)=>`<div class="row"><label for="${id}">${l}</label><select class="field" id="${id}">${o}</select></div>`;
+  const tijd=v=>T.map(t=>`<option ${t===v?"selected":""}>${t}</option>`).join("");
+  const AL=[[0,"Geen"],[15,"15 min van tevoren"],[30,"30 min van tevoren"],[60,"1 uur van tevoren"],[120,"2 uur van tevoren"]];
+  dlg(`<h3>Zet in agenda</h3><p>Alle sessies van je schema als afspraken, in een agenda die Cadence heet.</p>
+  <div class="velden">${rij("cm","Ochtend",tijd(c.m))}${rij("cd","Overdag",tijd(c.d))}${rij("ca","Avond",tijd(c.a))}
+  ${rij("cal","Herinnering",AL.map(x=>`<option value="${x[0]}" ${x[0]===c.al?"selected":""}>${x[1]}</option>`).join(""))}
+  ${rij("cf","Verleden",`<option value="1" ${c.fut?"selected":""}>Alleen vanaf vandaag</option><option value="0" ${c.fut?"":"selected"}>Hele schema</option>`)}</div>
+  <div class="controls"><button class="button" onclick="dlgClose()">Annuleren</button><button class="button primary" onclick="calExport()">Maak agenda</button></div>`);
+}
+const icsEsc=s=>String(s).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
+function icsFold(l){let o="";while(l.length>72){o+=l.slice(0,72)+"\r\n ";l=l.slice(72)}return o+l}
+function icsMin(dur){
+  const s=String(dur||""),n=(s.match(/\d+/g)||[]).map(Number);
+  if(!n.length)return 60;
+  const m=Math.max(...n);
+  if(/uur|\bu\b/i.test(s)&&!/min/i.test(s))return Math.min(300,m*60);
+  if(/min/i.test(s))return Math.max(15,Math.min(300,m));
+  return 60;
+}
+function icsDesc(s){
+  const L=[];
+  if(s.sub)L.push(s.sub);
+  if(s.id[0]==="k"){
+    (s.blocks||[]).forEach(b=>{
+      if(b.t)L.push("",b.t);
+      const f=e=>`${e[1]}: ${e[3]} × ${e[4]}${e[5]?" · "+e[5]:""}`;
+      (b.ex||[]).forEach(e=>{if(e.ss)e.ss.forEach(x=>L.push(f(x)));else L.push(f(e))});
+    });
+  }else{
+    (s.stats||[]).forEach(x=>L.push(x[0]+": "+x[1]));
+    if((s.steps||[]).length)L.push("");
+    (s.steps||[]).forEach(x=>L.push(x[0]+": "+x[1]));
+  }
+  if(s.note)L.push("",s.note);
+  return L.join("\n");
+}
+function calExport(){
+  const m=$("#cm"),d=$("#cd"),a=$("#ca"),al=$("#cal"),cf=$("#cf");
+  S.cal={m:m.value,d:d.value,a:a.value,al:+al.value,fut:+cf.value};save();
+  const b=baseWeek();
+  if(!b.has){dlgClose();return tell("Stel eerst je startdatum in (Overzicht, tik op de periode bovenaan). Daarmee weet de app welke datum bij welke week hoort.")}
+  const c=S.cal,tot=Math.max(1,Math.min(52,totalWeeks()||12)),t0=today0(),mon=new Date(t0);
+  mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
+  const old=wkOverride,out=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Cadence//NL","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:Cadence"];
+  const st=new Date();const stamp=st.getUTCFullYear()+pad(st.getUTCMonth()+1)+pad(st.getUTCDate())+"T"+pad(st.getUTCHours())+pad(st.getUTCMinutes())+pad(st.getUTCSeconds())+"Z";
+  let n=0;
+  try{
+    for(let w=1;w<=tot;w++){
+      wkOverride=w;refresh();
+      const wm=new Date(mon);wm.setDate(wm.getDate()+7*(w-b.raw));
+      ALL.forEach(s=>{
+        const dt=new Date(wm);dt.setDate(dt.getDate()+s.day);
+        if(c.fut&&dt<t0)return;
+        const tm=/ochtend/i.test(s.when)?c.m:/avond/i.test(s.when)?c.a:c.d,hh=+tm.slice(0,2),mm=+tm.slice(3);
+        const s0=new Date(dt);s0.setHours(hh,mm,0,0);const e0=new Date(s0.getTime()+icsMin(s.dur)*60000);
+        const f=x=>x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())+"T"+pad(x.getHours())+pad(x.getMinutes())+"00";
+        out.push("BEGIN:VEVENT","UID:"+s.id+"-"+iso(dt)+"@cadence","DTSTAMP:"+stamp,"DTSTART:"+f(s0),"DTEND:"+f(e0),
+          icsFold("SUMMARY:"+icsEsc(s.title)),icsFold("DESCRIPTION:"+icsEsc("Week "+w+" · "+(s.id[0]==="k"?"Kracht":(s.type||"Cardio"))+"\n"+icsDesc(s))));
+        if(c.al)out.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsEsc(s.title),"TRIGGER:-PT"+c.al+"M","END:VALARM");
+        out.push("END:VEVENT");n++;
+      });
+    }
+  }finally{wkOverride=old;refresh()}
+  out.push("END:VCALENDAR");
+  dlgClose();
+  if(!n)return tell("Er zijn geen sessies om te exporteren. Staat je startdatum te ver in het verleden of is het schema afgelopen? Kies dan ‘Hele schema’.");
+  const text=out.join("\r\n")+"\r\n",file=new File([text],"Cadence.ics",{type:"text/calendar"});
+  const done=()=>toast(n+" sessies klaar voor je agenda");
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:"Cadence"}).then(done).catch(e=>{if(e&&e.name!=="AbortError")icsDownload(text,done)});
+  }else icsDownload(text,done);
+}
+function icsDownload(text,cb){
+  try{
+    const u=URL.createObjectURL(new Blob([text],{type:"text/calendar"})),a=document.createElement("a");
+    a.href=u;a.download="Cadence.ics";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);cb();
+  }catch(e){tell("Downloaden lukt hier niet. Kopieer de tekst en bewaar hem als Cadence.ics.",text)}
+}
+
+/* ================= SCHEMA DELEN / LADEN ================= */
+function normPlan(o){
+  if(!o||typeof o!=="object")throw "Dit is geen schema.";
+  if(!Array.isArray(o.cardio)||!Array.isArray(o.kracht))throw "Het schema mist de lijsten ‘cardio’ en ‘kracht’.";
+  const str=x=>x==null?"":String(x);
+  const ex=a=>Array.from({length:8},(_,i)=>str((a||[])[i]));
+  const used=new Set();
+  const id=(s,pre,i)=>{let v=str(s.id);if(!v.startsWith(pre))v=pre+(v||i);while(used.has(v))v+="x";used.add(v);return v};
+  const day=s=>{const d=parseInt(s.day);if(!(d>=0&&d<=6))throw "Sessie ‘"+str(s.title)+"’ heeft geen geldige dag (0 = maandag … 6 = zondag).";return d};
+  const cardio=o.cardio.map((s,i)=>({id:id(s,"c-",i),day:day(s),when:str(s.when)||"Dag",type:str(s.type)||"Cardio",title:str(s.title)||"Sessie",sub:str(s.sub),dur:str(s.dur),
+    stats:(s.stats||[]).map(a=>[str(a[0]),str(a[1])]),steps:(s.steps||[]).map(a=>[str(a[0]),str(a[1])]),note:str(s.note)}));
+  const kracht=o.kracht.map((s,i)=>({id:id(s,"k-",i),day:day(s),when:str(s.when)||"Dag",title:str(s.title)||"Training",sub:str(s.sub),dur:str(s.dur),pre:str(s.pre),
+    blocks:(s.blocks||[]).map(b=>({t:str(b.t),n:str(b.n),ex:(b.ex||[]).map(e=>e&&e.ss?{ss:e.ss.map(ex)}:ex(e))}))}));
+  let blokken=null;
+  if(Array.isArray(o.blokken)&&o.blokken.length>=1&&o.blokken.length<=8){
+    let off=0;
+    blokken=o.blokken.map((b,i)=>{const n=Math.max(1,Math.min(52,parseInt(b.weken)||8));const w=(off+1)+"–"+(off+n);off+=n;
+      return{n:i+1,weken:n,w,focus:str(b.focus),km:str(b.km),run:str(b.run),kr:str(b.kr),goal:str(b.goal)}});
+  }
+  const adapt=o.adapt==="hybride-v1"&&!!blokken&&blokken.length===3&&blokken.every(b=>b.weken===8)&&["c-ma","c-vr","c-do","c-za","k-lo"].every(x=>used.has(x));
+  const info=(o.info||[]).map(s=>s.blokken?{titel:str(s.titel),blokken:true}:s.punten?{titel:str(s.titel),punten:s.punten.map(str)}:{titel:str(s.titel),rijen:(s.rijen||[]).map(a=>[str(a[0]),str(a[1])])});
+  return {v:1,naam:str(o.naam)||"Eigen schema",gebruiker:str(o.gebruiker),profiel:str(o.profiel),adapt,weken:blokken?0:(parseInt(o.weken)||0),
+    belasting:Array.isArray(o.belasting)&&o.belasting.length===7?o.belasting.map(x=>["h","e","r"].includes(x)?x:"e"):null,
+    rust:o.rust&&typeof o.rust==="object"?{activiteit:str(o.rust.activiteit),focus:str(o.rust.focus)}:null,
+    blokken,cardio,kracht,info};
+}
+function exportObj(){const p=PLAN(),o=JSON.parse(JSON.stringify(p));if(p.adapt)o.adapt="hybride-v1";else delete o.adapt;return o}
+const b64u=u8=>{let s="";u8.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+const unb64u=t=>{t=t.replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+async function pack(str){const cs=new CompressionStream("deflate-raw"),w=cs.writable.getWriter();w.write(new TextEncoder().encode(str));w.close();return b64u(new Uint8Array(await new Response(cs.readable).arrayBuffer()))}
+async function unpack(t){const ds=new DecompressionStream("deflate-raw"),w=ds.writable.getWriter();w.write(unb64u(t));w.close();return new TextDecoder().decode(await new Response(ds.readable).arrayBuffer())}
+function copyText(t,msg){
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast(msg),()=>tell("Kopieer de tekst hieronder.",t));
+  else tell("Kopieer de tekst hieronder.",t);
+}
+async function shareLink(){
+  try{
+    const code=await pack(JSON.stringify(exportObj()));
+    const url=location.origin+location.pathname+"#schema="+code;
+    if(navigator.share){try{await navigator.share({title:PLAN().naam,url});return}catch(e){if(e&&e.name==="AbortError")return}}
+    copyText(url,"Schema-link gekopieerd");
+  }catch(e){tell("Een link maken lukt niet in deze browser. Gebruik ‘Exporteer als bestand’ of ‘Kopieer als tekst’.")}
+}
+function exportFile(){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(exportObj(),null,1)],{type:"application/json"}));
+  a.download="schema-"+(PLAN().naam||"schema").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".json";
+  document.body.appendChild(a);a.click();a.remove();
+}
+function copyJson(){copyText(JSON.stringify(exportObj()),"Schema gekopieerd")}
+function loadPlanObj(o){
+  let p;try{p=normPlan(o)}catch(e){tell(String(e));return false}
+  ask("Schema laden?","‘"+p.naam+"’ vervangt je huidige schema. Je afgevinkte sessies en startdatum blijven staan.","Laden",()=>{S.plan=p;save();stack=[{v:"schema"}];render();toast("Schema geladen")});
+  return true;
+  /*
+  S.plan=p;save();stack=[{v:"schema"}];render();toast("Schema geladen");return true;*/
+}
+function importText(t){let o;try{o=JSON.parse(t)}catch(e){tell("Dit is geen geldig schema (JSON).");return}loadPlanObj(o)}
+function importFile(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importText(r.result);r.readAsText(f);inp.value=""}
+function resetStart(){ask("Startdatum wissen?","De periode wordt weer leeg tot je een nieuwe datum kiest.","Wissen",()=>{S.start="";save();render();toast("Startdatum gewist")},1)}
+function resetDone(){ask("Alle afvinkingen wissen?","Alle gedane sessies worden weer leeg.","Wissen",()=>{S.done={};S.fx={};S.mv={};save();render();toast("Afvinkingen gewist")},1)}
+function resetLog(){ask("Het hele logboek wissen?","Al je gelogde sets en je progressie verdwijnen. Dit kan niet ongedaan worden gemaakt.","Wissen",()=>{S.log={};S.names={};save();render();toast("Logboek gewist")},1)}
+function resetPlan(){ask("Standaard schema herstellen?","Je geladen schema wordt vervangen door het standaard schema.","Herstellen",()=>{S.plan=null;save();render();toast("Standaard schema hersteld")},1)}
+/* ================= PROGRESSIE ================= */
+let progKey=null,progSelI=null;
+const fmtN=v=>String(Math.round(v*10)/10).replace(".",",");
+const dShort=s=>{const d=parseD(s);return d?d.toLocaleDateString("nl-NL",{day:"numeric",month:"short"}).replace(".",""):s};
+function e1rm(w,r){w=parseFloat(w);r=parseInt(r);if(!(w>0&&r>0))return 0;return r===1?w:w*(1+r/30)}
+function progSeries(key){
+  return (S.log[key]||[]).map(en=>{
+    let best=null;
+    (en.s||[]).forEach(s=>{if(!s||!s[2])return;const v=e1rm(s[0],s[1]);if(v&&(!best||v>best.v))best={v,w:s[0],r:s[1]}});
+    return best?{d:en.d,v:best.v,w:best.w,r:best.r}:null;
+  }).filter(Boolean);
+}
+const progName=k=>S.names[k]||(k.charAt(0).toUpperCase()+k.slice(1));
+function progSel(i){progSelI=i;render()}
+function progPick(k){progKey=k;progSelI=null;render()}
+function viewProgressie(){
+  const items=Object.keys(S.log).map(k=>({k,ser:progSeries(k)})).filter(x=>x.ser.length)
+    .sort((a,b)=>b.ser[b.ser.length-1].d.localeCompare(a.ser[a.ser.length-1].d));
+  const kop=`<div class="dkop"><h1>Progressie</h1><p class="muted">Kracht · je geschatte 1RM per oefening</p></div>`;
+  if(!items.length)return `<div class="fade">${kop}<div class="card leeg">${ic(IC.progressie)}<h3>Nog geen data</h3><p class="muted">Log je sets bij een krachtsessie en vink ze af. Daarna zie je hier je voortgang.</p></div></div>`;
+  if(!items.find(x=>x.k===progKey)){progKey=items[0].k;progSelI=null}
+  const cur=items.find(x=>x.k===progKey),ser=cur.ser,n=ser.length;
+  const si=progSelI!=null&&progSelI<n?progSelI:n-1,pt=ser[si],prev=si>0?ser[si-1]:null;
+  const pr=Math.max(...ser.map(x=>x.v)),first=ser[0];
+  const dl=prev?pt.v-prev.v:null,tot=n>1?ser[n-1].v-first.v:null;
+  const ver=v=>Math.abs(v)<.05?"+0 kg":`<span class="${v>=0?"good":"caution"}">${v>=0?"▲ +":"▼ −"}${fmtN(Math.abs(v))} kg</span>`;
+  const rows=ser.map((s,i)=>({s,i})).reverse().slice(0,10).map(({s,i})=>`<button class="row${i===si?" gekozen":""}" aria-pressed="${i===si}" onclick="progSel(${i})"><span class="vul">${esc(dShort(s.d))}${s.v===pr?` <i class="tag">Record</i>`:""}<span class="muted">Beste set: ${esc(fmtN(parseFloat(s.w)))} kg × ${esc(s.r)}</span></span>${num(fmtN(s.v),"kg")}</button>`).join("");
+  return `<div class="fade">${kop}<label class="kiesveld"><span class="label">Oefening</span><select class="field pk" onchange="progPick(this.value)">${items.map(x=>`<option value="${esc(x.k)}" ${x.k===progKey?"selected":""}>${esc(progName(x.k))} · ${x.ser.length} ${x.ser.length===1?"sessie":"sessies"}</option>`).join("")}</select></label>
+  <div class="grid boven"><section class="card stand1"><div class="strip2"><span><span class="label">Geschatte 1RM${pt.v===pr&&n>1?` <i class="tag">Record</i>`:""}</span>${num(fmtN(pt.v),"kg")}</span></div>
+  <p class="muted">${esc(dShort(pt.d))} · ${esc(fmtN(parseFloat(pt.w)))} kg × ${esc(pt.r)}${dl!==null?` · ${ver(dl)} t.o.v. vorige keer`:""}</p>
+  ${chart(el=>trendTeken(el,ser,si),"lijn")}
+  <p class="muted">${tot!==null?`Sinds ${esc(dShort(first.d))}: ${ver(tot)} · beste ${fmtN(pr)} kg`:"Nog één sessie nodig voor een lijn."}</p></section>
+  ${weekVolume(progKey)}
+  <section class="card list"><h2 class="label lkop">Sessies</h2>${rows}</section></div>
+  <p class="muted">Geschat 1RM volgens Epley: gewicht × (1 + herhalingen ÷ 30). Per sessie telt je beste afgevinkte set. Tik op de grafiek of een sessie om die te bekijken.</p></div>`;
+}
+/* ================= VOLLEDIG SCHEMA ================= */
+let volF="";
+function setVolF(v){volF=v;render()}
+function selWk(w){cur().wk=w;render()}
+function volRow(s,now){
+  return `<div class="wses ${now&&isDone(s.id)?"isdone":""}" style="--c:${kleur(s)}" onclick="nav('detail','${s.id}')">${sIc(s)}<span class="vul">${esc(s.title)}<span class="muted">${esc([isK(s)?"Kracht":(s.type||"Cardio"),(s.when||"").toLowerCase(),s.sub].filter(Boolean).join(" · "))}</span><span class="muted duur">${esc(isK(s)?(exCount(s)+" oefeningen"):(s.dur||""))}</span></span>${now?ck(s.id):ic(IC.n)}</div>`;
+}
+function viewVolledig(){
+  const w=cur().wk,p=PLAN(),tot=Math.max(1,Math.min(52,totalWeeks()));
+  const real=baseWeek(),now=real.has?real.raw:0,isNow=w===real.raw,ad=adaptOn();
+  const chip=n=>{const dl=ad&&hasBlokken()&&((n-1)%8===3||(n-1)%8===7);return `<button class="wk${n===w?" on":""}${n===now?" now":""}${dl?" dl":""}" aria-pressed="${n===w}" aria-label="Week ${n}${n===now?", nu":""}${dl?", deload":""}" onclick="selWk(${n})">${num(n)}<small>${n===now?"nu":dl?"deload":""}</small></button>`};
+  let chips="";
+  if(hasBlokken()){let off=0;p.blokken.forEach(b=>{const len=blokLen(b);chips+=`<span class="wkl label">Blok ${b.n}</span>`;for(let i=1;i<=len;i++)chips+=chip(off+i);off+=len})}
+  else for(let n=1;n<=tot;n++)chips+=chip(n);
+  const cc=ctx(),bl=hasBlokken()?(p.blokken[cc.blok-1]||null):null,r=p.rust||{};
+  const days=DAYS.map((dn,i)=>{
+    const L=dayList(i).filter(s=>!volF||isK(s)===(volF==="k")),dl=dayLoadEff(i);
+    if(volF&&!L.length)return "";
+    return `<div class="day${isNow&&i===todayIdx?" today":""}"><div class="daghoofd"><span class="label">${dn}</span><span class="load ${dl}">${LOADTXT[dl]}</span></div>${L.length?L.map(s=>volRow(s,isNow)).join(""):`<span class="muted">${esc(r.activiteit||"Rust")}</span>`}</div>`;
+  }).join("");
+  return `<div class="fade"><div class="wks">${chips}</div>
+  <section class="weekkop"><div><h1>Week ${w}${w===now?" · nu":""}</h1><p class="muted">${esc([pLabel(),bl&&bl.focus,bl&&bl.km].filter(Boolean).join(" · "))}</p>${p.naam?`<p class="muted">${esc(p.naam)}</p>`:""}</div>
+  <div class="segment" role="group" aria-label="Soort">${[["","Alles"],["c","Cardio"],["k","Kracht"]].map(x=>`<button aria-pressed="${volF===x[0]}" onclick="setVolF('${x[0]}')">${x[1]}</button>`).join("")}</div></section>
+  ${days?`<div class="week vol">${days}</div>`:'<p class="muted">Geen sessies van dit type in deze week.</p>'}</div>`;
+}
+function viewSchema(){
+  const p=PLAN(),rood=(t,s,f)=>`<button class="row" onclick="${f}()"><span class="vul"><span class="rood">${t}</span><span class="muted">${s}</span></span></button>`;
+  return `<div class="fade"><div class="dkop"><h1>Schema</h1><p class="muted">${esc(p.naam)}${S.plan?"":" · standaard"}</p></div><div class="grid boven">
+  <section class="card"><h2 class="label">Delen</h2><p class="muted">Wie de link opent, kan het schema met één tik laden. Het bestand (.json) is om te bewaren of te versturen.</p><div class="controls"><button class="button primary" onclick="shareLink()">Deel schema-link</button><button class="button" onclick="exportFile()">Exporteer als bestand</button><button class="button" onclick="copyJson()">Kopieer als tekst</button></div></section>
+  <section class="card"><h2 class="label">Laden</h2><div class="controls"><label class="button bestand">Bestand kiezen<input type="file" accept=".json,application/json" onchange="importFile(this)"></label></div><label class="kiesveld"><span class="muted">Of plak de schema-tekst</span><textarea class="field" id="imp" placeholder="{ … }"></textarea></label><div class="controls"><button class="button" onclick="importText($('#imp').value)">Laden</button></div>
+  <p class="muted">Een geladen schema wordt getoond zoals het is. De automatische aanpassingen per blok (tempo’s, deload, taper) werken alleen bij het hybride-schema van Bryan en kopieën daarvan. De weekteller werkt bij elk schema.</p></section>
+  <section class="card list"><h2 class="label lkop">Resetten</h2>
+   ${rood("Standaard schema herstellen",S.plan?"Je geladen schema wordt vervangen door het standaard schema":"Je gebruikt al het standaard schema","resetPlan")}
+   ${rood("Startdatum wissen","De periode begint opnieuw te tellen zodra je een datum kiest","resetStart")}
+   ${rood("Afvinkingen wissen","Alle gedane sessies worden weer leeg","resetDone")}
+   ${rood("Logboek wissen","Alle gelogde sets en je progressie. Maak eerst een back-up.","resetLog")}
+  </section></div></div>`;
+}
+
+/* ================= NAVIGATIE ================= */
+let stack=[{v:"home"}],hist=false;
+function cur(){return stack[stack.length-1]}
+function nav(v,id){
+  if(v==="home"&&cur().v==="home"&&viewOff){weekHome();return}
+  $("#toast").classList.remove("on");
+  const tab=TABS.some(x=>x[0]===v);
+  let wk=v==="detail"&&wkOverride!=null?wkOverride:undefined;
+  if(wk===baseWeek().raw){wk=undefined;viewOff=0} // huidige week: gewoon loggen, afvinken en verplaatsen
+  if(tab)stack=[{v}];else stack.push({v,id,wk});
+  try{history.pushState(null,"");hist=true}catch(e){}
+  render(tab?"tab":"fwd");window.scrollTo(0,0);
+}
+/* de Terug-knop werkt direct op onze eigen stapel; de browsergeschiedenis blijft alleen voor de systeem-terugknop (Android) */
+function back(){popStack()}
+function popStack(){if(stack.length>1){stack.pop();render("bck");window.scrollTo(0,0)}}
+window.addEventListener("popstate",popStack);
+function activeTab(){const v=stack[0].v;return v==="schema"?"info":TABS.some(x=>x[0]===v)?v:"home"}
+const TABS=[["home","Overzicht"],["volledig","Schema"],["progressie","Progressie"],["info","Info"]];
+function render(mode){
+  const c0=cur();
+  if(c0.v==="volledig"&&c0.wk==null){const r=period();c0.wk=Math.max(1,Math.min(Math.max(1,totalWeeks()),r.has?r.abs:1))}
+  wkOverride=c0.wk!=null?c0.wk:null;
+  refresh();
+  const c=cur(),t=activeTab();
+  chq=[];$("#bar").innerHTML=viewBar();
+  $("#nav").innerHTML=TABS.map((x,i)=>`<a href="#"${i===3?' class="solo"':""}${t===x[0]?' aria-current="page"':""} aria-label="${x[1]}" onclick="nav('${x[0]}');return false">${ic(IC[x[0]])}${x[1]}</a>`).join("");
+  $("#app").innerHTML=({home:viewHome,info:viewInfo,progressie:viewProgressie,volledig:viewVolledig,detail:()=>viewDetail(c.id),periode:viewPeriode,schema:viewSchema})[c.v]();
+  $("#app").className="page wide "+(mode==="fwd"||mode==="bck"?mode:mode==="tab"?"":"still");chq.forEach(([el,fn])=>{if($(el))fn(el)});
+  lastTog=null;wkAni=null;
+  if(c.v==="volledig"){const s=$(".wks"),el=s&&s.querySelector(".on");if(el)s.scrollLeft=el.offsetLeft-s.clientWidth/2+el.offsetWidth/2}
+}
+applyPrefs();render("tab");
+/* Escape gaat op pc terug; een open venster sluit eerst */
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.getElementById("dlg")&&stack.length>1&&!e.target.closest("input,textarea,select"))back()});
+/* veeggebaren: terug (vanaf de linkerrand) en dag wisselen op het overzicht */
+(function(){
+  let x0=0,y0=0,t0=0,ok=false,inStrip=false;
+  document.addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();inStrip=!!e.target.closest(".wkbar,.strip");ok=e.touches.length===1&&!e.target.closest("textarea,input,select")},{passive:true});
+  document.addEventListener("touchend",e=>{
+    if(!ok)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+    if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.5||Date.now()-t0>700)return;
+    if(stack.length>1){if(dx>0&&x0<70)back()}
+    else if(cur().v==="home"){
+      if(inStrip||S.flex){weekStep(dx<0?1:-1);return}
+      const n=selDay+(dx<0?1:-1);
+      if(n>=0&&n<=6)selectDay(n);
+      else{const o=selDay;selDay=n>6?0:6;if(!weekStep(dx<0?1:-1))selDay=o}
+    }
+  },{passive:true});
+})();
+/* schema-link bij openen */
+(async function(){
+  const h=location.hash;
+  if(!h.startsWith("#schema="))return;
+  const code=h.slice(8);
+  try{history.replaceState(null,"",location.pathname)}catch(e){}
+  try{loadPlanObj(JSON.parse(await unpack(code)))}catch(e){tell("Deze schema-link is ongeldig of onvolledig.")}
+})();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+
+</script>
+</body>
+</html>
