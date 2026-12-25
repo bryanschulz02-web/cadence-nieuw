@@ -463,15 +463,15 @@ function vorm(s){
 const vormHtml=(s,h)=>chart(el=>Charts.blocks(el,{label:"Opbouw van "+s.title,height:h,max:112,items:vorm(s)}),"vorm");
 /* bovenbalk per scherm */
 function viewBar(){
-  const c=cur(),mid=t=>`<span class="label">${esc(t)}</span>`,terug=`<button class="back" onclick="back()">${ic(IC.l)}Terug</button>`;
-  if(c.v==="detail"){const s=byId(c.id);if(s)return terug+mid(isK(s)?"Kracht":s.type||"Cardio")+(canMove(s)?`<button class="back actie" onclick="mvForm('${s.id}')">${isMissed(s)?"Inhalen":"Verplaats"}</button>`:"<span></span>")}
+  const c=cur(),terug=`<button class="back" onclick="back()">${ic(IC.l)}Terug</button>`;
+  if(c.v==="detail"){const s=byId(c.id);if(s)return terug+"<span></span>"+(canMove(s)?`<button class="back actie" onclick="mvForm('${s.id}')">${isMissed(s)?"Inhalen":"Verplaats"}</button>`:"<span></span>")}
   if(c.v==="periode")return terug+"<span></span><span></span>";
   if(c.v==="schema")return terug+"<span></span><span></span>";
   const p=ctx(),u=PLAN().gebruiker||"";
   return `<div class="merk"><img src="icon-192.png" alt="" width="30" height="30"><span><span class="label">Cadence</span>${u?`<span class="muted">${esc(u)}</span>`:""}</span></div><span></span><button class="periode" onclick="nav('periode')"><span><b>${esc(p.has?pLabel():"Startdatum instellen")}</b>${p.has&&p.note?`<span class="muted">${esc(p.note)}</span>`:""}</span>${ic(IC.n)}</button>`;
 }
 const lgFull=id=>{const {key,n}=LG[id],en=lgEntry(key,false);return !!en&&en.s.filter(lgOk).length>=Math.max(n,en.s.length)};
-const dKop=s=>`<div class="dkop"><h1>${esc(s.title)}</h1><p class="muted">${dayTxt(s)} · ${esc([(s.when||"").toLowerCase(),s.sub].filter(Boolean).join(" · "))}</p></div>`;
+const dKop=s=>`<div class="dkop"><span class="label" style="color:${kleur(s)}">${esc(isK(s)?"Kracht":s.type||"Cardio")}</span><h1>${esc(s.title)}</h1><p class="muted">${dayTxt(s)} · ${esc([(s.when||"").toLowerCase(),s.sub].filter(Boolean).join(" · "))}</p></div>`;
 function ringen(){
   const wc=weekCount(),K=ALL.filter(isK),C=ALL.filter(s=>!isK(s)),n=L=>L.filter(s=>isDone(s.id)).length;
   const r=(lab,d,t,c)=>`<div class="dial"><div class="ring${d?"":" nul"}" role="img" aria-label="${lab}: ${d} van ${t}" style="--value:${t?d/t*100:0};--color:${c}"><svg aria-hidden="true" viewBox="0 0 180 180"><circle class="bg" cx="90" cy="90" r="84"/><circle class="fg" cx="90" cy="90" r="84" pathLength="100"/></svg><div class="content"><span class="number">${d}<small>/${t}</small></span></div></div><span class="label">${lab}</span></div>`;
