@@ -106,6 +106,7 @@ button.row + button.row { border-top: 1px solid var(--line); }
 .hero .vorm, .hero .setlijn { margin: 18px 0 16px; } .setlijn { display: grid; gap: 8px; } .setlijn .progress { height: 6px; border-radius: 3px; }
 .hero .voet { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .hero .voet .number { font-size: 38px; line-height: 40px; } .hero .voet .number.lang { font-size: 19px; line-height: 23px; } .hero .voet .number small { font-size: 16px; }
 .leeg { display: grid; justify-items: center; gap: 6px; padding: 30px 20px; text-align: center; } .leeg .icon { width: 28px; height: 28px; color: var(--muted); margin-bottom: 4px; }
+.leeg .controls { justify-content: center; margin-top: 12px; }
 .week-stand { padding-bottom: 20px; } .week-stand .dials { max-width: 420px; margin: 4px auto 0; }
 .ring.nul .fg { opacity: 0; }
 .mis .button { background: var(--track); } .mis { box-shadow: inset 3px 0 0 var(--caution); }

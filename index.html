@@ -188,7 +188,7 @@ function period(wOv){
   }
   return{blok,week,abs:w,tot,note,has:has||wOv!=null,off};
 }
-function setStart(v){if(parseD(v)){S.start=v;save();render()}}
+function setStart(v){if(parseD(v)){S.start=v;viewOff=0;selDay=todayIdx;save();render()}}
 function startPick(){
   const m0=monday(today0()),at=n=>{const d=new Date(m0);d.setDate(d.getDate()+7*n);return d};
   const s=parseD(S.start),cv=s?iso(monday(s)):"",L=[];
@@ -271,13 +271,20 @@ function krachtMod(s,c){
   s.ban=ban;
 }
 
+/* weken vóór de startdatum horen niet bij het schema: dan staat er niets gepland */
+const gestart=()=>{const b=baseWeek();return b.has&&b.raw>0};
+const voorStart=()=>{const b=baseWeek();return b.has&&wkOverride==null&&b.raw+viewOff<1};
+const startMa=()=>monday(parseD(S.start));
+const startTxt=()=>startMa().toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"});
+const totStart=()=>Math.round((startMa()-today0())/864e5);
+function naarStart(){viewOff=1-baseWeek().raw;selDay=0;wkAni="nxt";render();window.scrollTo(0,0)}
 let CARDIO,KRACHT,ALL,WEEK;
 function refresh(){
   const p=PLAN(),c=ctx();
   CARDIO=JSON.parse(JSON.stringify(p.cardio));KRACHT=JSON.parse(JSON.stringify(p.kracht));
   if(adaptOn()){CARDIO.forEach(s=>cardioMod(s,c));KRACHT.forEach(s=>krachtMod(s,c))}
   ALL=[...CARDIO,...KRACHT];
-  WEEK=DAYS.map((_,i)=>ALL.filter(s=>s.day===i).sort((a,b)=>(a.when==="Ochtend"?0:1)-(b.when==="Ochtend"?0:1)));
+  WEEK=voorStart()?DAYS.map(()=>[]):DAYS.map((_,i)=>ALL.filter(s=>s.day===i).sort((a,b)=>(a.when==="Ochtend"?0:1)-(b.when==="Ochtend"?0:1)));
 }
 const byId=id=>ALL.find(s=>s.id===id);
 
@@ -472,7 +479,7 @@ function viewBar(){
   if(c.v==="periode")return terug+"<span></span><span></span>";
   if(c.v==="schema")return terug+"<span></span><span></span>";
   const p=ctx(),u=PLAN().gebruiker||"";
-  return `<div class="merk"><img src="icon-192.png" alt="" width="30" height="30"><span><span class="label">Cadence</span>${u?`<span class="muted">${esc(u)}</span>`:""}</span></div><span></span><button class="periode" onclick="nav('periode')"><span><b>${esc(p.has?pLabel():"Startdatum instellen")}</b>${p.has&&p.note?`<span class="muted">${esc(p.note)}</span>`:""}</span>${ic(IC.n)}</button>`;
+  return `<div class="merk"><img src="icon-192.png" alt="" width="30" height="30"><span><span class="label">Cadence</span>${u?`<span class="muted">${esc(u)}</span>`:""}</span></div><span></span><button class="periode" onclick="nav('periode')"><span><b>${esc(!p.has?"Startdatum instellen":voorStart()?baseWeek().note:pLabel())}</b>${p.has&&p.note&&!voorStart()?`<span class="muted">${esc(p.note)}</span>`:""}</span>${ic(IC.n)}</button>`;
 }
 const lgFull=id=>{const {key,n}=LG[id],en=lgEntry(key,false);return !!en&&en.s.filter(lgOk).length>=Math.max(n,en.s.length)};
 const dKop=s=>`<div class="dkop"><span class="label" style="color:${kleur(s)}">${esc(isK(s)?"Kracht":s.type||"Cardio")}</span><h1>${esc(s.title)}</h1><p class="muted">${dayTxt(s)} · ${esc([(s.when||"").toLowerCase(),s.sub].filter(Boolean).join(" · "))}</p></div>`;
@@ -604,18 +611,19 @@ function selectDay(i){selDay=i;render()}
 function viewHome(){
   const r=PLAN().rust||{},list=dayList(selDay),d=dateOf(selDay),dl=dayLoadEff(selDay),ms=missedList();
   const today=!viewOff&&selDay===todayIdx,first=today?list.find(s=>!isDone(s.id)):null;
-  const nx=today&&!S.flex&&!first?nextSess():null,sl=wkAni?" sl-"+wkAni:"";
-  const dag=i=>{const L=dayList(i),x=dayLoadEff(i);return `<div class="day${i===selDay?" sel":""}${i===todayIdx&&!viewOff?" today":""}"><button class="dagknop" aria-pressed="${i===selDay}" onclick="selectDay(${i})"><span class="label">${SHORT[i]}</span>${num(dateOf(i).getDate())}<span class="load ${x}">${LOADTXT[x]}</span></button>${L.map(s=>`<div class="wses${isDone(s.id)?" isdone":""}" style="--c:${kleur(s)}" onclick="nav('detail','${s.id}')">${sIc(s)}<span class="vul">${esc(s.title)}<span class="muted">${esc([s.dur,isMissed(s)?"gemist":""].filter(Boolean).join(" · "))}</span></span>${ck(s.id)}</div>`).join("")||`<span class="muted">Rustdag</span>`}</div>`};
+  const nx=today&&!S.flex&&!first&&!voorStart()?nextSess():null,sl=wkAni?" sl-"+wkAni:"";
+  const dag=i=>{const L=dayList(i),x=dayLoadEff(i);return `<div class="day${i===selDay?" sel":""}${i===todayIdx&&!viewOff?" today":""}"><button class="dagknop" aria-pressed="${i===selDay}" onclick="selectDay(${i})"><span class="label">${SHORT[i]}</span>${num(dateOf(i).getDate())}<span class="load ${x}">${voorStart()?"":LOADTXT[x]}</span></button>${L.map(s=>`<div class="wses${isDone(s.id)?" isdone":""}" style="--c:${kleur(s)}" onclick="nav('detail','${s.id}')">${sIc(s)}<span class="vul">${esc(s.title)}<span class="muted">${esc([s.dur,isMissed(s)?"gemist":""].filter(Boolean).join(" · "))}</span></span>${ck(s.id)}</div>`).join("")||`<span class="muted">${voorStart()?"–":"Rustdag"}</span>`}</div>`};
+  const wacht=voorStart(),nd=totStart();
   return `<div class="fade thuis${S.flex?" vrij":""}">
   <section class="weekdeel"><div class="wkbar stepper"><button class="tap" onclick="weekStep(-1)" aria-label="Vorige week" ${viewOff<=offRange()[0]?"disabled":""}>${ic(IC.l)}</button>
     ${viewOff?`<button class="wt" onclick="weekHome()"><span class="label">${esc(rangeTxt())}</span><span class="muted">Terug naar deze week</span></button>`:`<div class="wt"><span class="label">${esc(rangeTxt())}</span></div>`}
     <button class="tap" onclick="weekStep(1)" aria-label="Volgende week" ${viewOff>=offRange()[1]?"disabled":""}>${ic(IC.n)}</button></div>
-    ${S.flex?"":`<div class="strip${sl}">${DAYS.map((dn,i)=>{const L=dayList(i);return `<button class="dy${i===todayIdx&&!viewOff?" today":""}" aria-pressed="${i===selDay}" aria-label="${dn} ${dateOf(i).getDate()}: ${L.map(s=>esc(s.title)+(isDone(s.id)?", gedaan":"")).join(" en ")||"rust"}" onclick="selectDay(${i})"><span class="label">${SHORT[i]}</span>${num(dateOf(i).getDate())}<span class="dots">${L.map(s=>`<i class="${isDone(s.id)?"f":""}" style="--c:${kleur(s)}"></i>`).join("")}</span></button>`}).join("")}</div>
+    ${S.flex?"":`<div class="strip${sl}">${DAYS.map((dn,i)=>{const L=dayList(i);return `<button class="dy${i===todayIdx&&!viewOff?" today":""}" aria-pressed="${i===selDay}" aria-label="${dn} ${dateOf(i).getDate()}: ${L.map(s=>esc(s.title)+(isDone(s.id)?", gedaan":"")).join(" en ")||(wacht?"nog niets gepland":"rust")}" onclick="selectDay(${i})"><span class="label">${SHORT[i]}</span>${num(dateOf(i).getDate())}<span class="dots">${L.map(s=>`<i class="${isDone(s.id)?"f":""}" style="--c:${kleur(s)}"></i>`).join("")}</span></button>`}).join("")}</div>
     <div class="week${sl}">${DAYS.map((_,i)=>dag(i)).join("")}</div>`}</section>
-  <section class="nu${sl}"><div class="dagkop"><div><h1>${S.flex?(viewOff?"Gekozen week":"Deze week"):today?"Vandaag":DAYS[selDay]}</h1>${S.flex?"":`<span class="muted">${esc(d.toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"}))}</span>`}</div>${S.flex?"":`<span class="load ${dl}">${LOADTXT[dl]}</span>`}</div>
-  ${S.flex?flexList():(list.length?list.map(s=>s===first?heroCard(s):sessCard(s)).join(""):`<div class="card leeg">${ic(IC.rust)}<h3>Rustdag</h3><p class="muted">${esc(r.activiteit||"Neem rust en herstel.")}</p></div>`)}
+  <section class="nu${sl}"><div class="dagkop"><div><h1>${S.flex?(viewOff?"Gekozen week":"Deze week"):today?"Vandaag":DAYS[selDay]}</h1>${S.flex?"":`<span class="muted">${esc(d.toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"}))}</span>`}</div>${S.flex||wacht?"":`<span class="load ${dl}">${LOADTXT[dl]}</span>`}</div>
+  ${wacht?`<div class="card leeg">${ic(IC.volledig)}<h3>Je schema begint ${esc(startTxt())}</h3><p class="muted">Nog ${nd} ${nd===1?"dag":"dagen"}. Tot dan staat er niets gepland.</p><div class="controls"><button class="button go" onclick="naarStart()">Bekijk week 1</button><button class="button" onclick="nav('periode')">Startdatum wijzigen</button></div></div>`:S.flex?flexList():(list.length?list.map(s=>s===first?heroCard(s):sessCard(s)).join(""):`<div class="card leeg">${ic(IC.rust)}<h3>Rustdag</h3><p class="muted">${esc(r.activiteit||"Neem rust en herstel.")}</p></div>`)}
   ${nx?`<button class="card sess" style="--c:${kleur(nx.s)}" onclick="nav('detail','${nx.s.id}')"><span class="soort">${sIc(nx.s)}</span><span class="vul"><span class="label">Hierna · ${esc(nx.lab)}</span><span class="titel">${esc(nx.s.title)}</span></span><span class="muted">${esc(nx.s.dur||"")}</span>${ic(IC.n)}</button>`:""}</section>
-  <aside class="stand">${!S.flex&&ms.length?`<div class="notice mis"><span>${ms.length} ${ms.length===1?"sessie":"sessies"} gemist</span><button class="button" onclick="missedDlg()">Inhalen</button></div>`:""}${ringen()}</aside></div>`;
+  <aside class="stand">${!S.flex&&ms.length?`<div class="notice mis"><span>${ms.length} ${ms.length===1?"sessie":"sessies"} gemist</span><button class="button" onclick="missedDlg()">Inhalen</button></div>`:""}${wacht?"":ringen()}</aside></div>`;
 }
 /* ================= LOGBOEK (kracht) ================= */
 const LG={},lgOpen=new Set();
@@ -793,13 +801,13 @@ function viewPeriode(){
   const tl=hasBlokken()?B.map((b,bi)=>{
     const len=blokLen(b),o=off;off+=len;
     const cells=Array.from({length:len},(_,i)=>{
-      const abs=o+i+1,w=i+1,st=!c.has?"":abs<c.abs?"p":abs===c.abs?"n":"";
+      const abs=o+i+1,w=i+1,st=!gestart()?"":abs<c.abs?"p":abs===c.abs?"n":"";
       const dl=adaptOn()&&(w===4||w===8)?" d":"";
       return `<div class="cell ${st}${dl}">${num(abs)}</div>`;
     }).join("");
-    return `<div class="tlb"><div class="card-head"><span class="label">Blok ${b.n}${bi===c.blok-1&&c.has?` <i class="tag">Nu</i>`:""}</span><span class="muted">${esc(b.focus||"")}</span></div><div class="tlr" style="grid-template-columns:repeat(${Math.min(len,8)},minmax(0,1fr))">${cells}</div></div>`;
+    return `<div class="tlb"><div class="card-head"><span class="label">Blok ${b.n}${bi===c.blok-1&&gestart()?` <i class="tag">Nu</i>`:""}</span><span class="muted">${esc(b.focus||"")}</span></div><div class="tlr" style="grid-template-columns:repeat(${Math.min(len,8)},minmax(0,1fr))">${cells}</div></div>`;
   }).join(""):"";
-  const lijn=c.has&&tot>1?chart(el=>Charts.blocks(el,{label:`Weekvolume over ${tot} weken`,height:56,max:104,now:c.abs-1+(todayIdx+.5)/7,items:Array.from({length:tot},(_,i)=>{const w=weekSoort(i+1),laag=w.deload||w.taper;return{seconds:1,from:laag?58:w.instap?78:100,color:laag?"var(--zone-1)":"var(--data-1)"}})}),"vorm"):"";
+  const lijn=c.has&&tot>1?chart(el=>Charts.blocks(el,{label:`Weekvolume over ${tot} weken`,height:56,max:104,now:gestart()?c.abs-1+(todayIdx+.5)/7:0,items:Array.from({length:tot},(_,i)=>{const w=weekSoort(i+1),laag=w.deload||w.taper;return{seconds:1,from:laag?58:w.instap?78:100,color:laag?"var(--zone-1)":"var(--data-1)"}})}),"vorm"):"";
   const bl=hasBlokken()?(B[c.blok-1]||B[0]):null;
   const lines=bl?[["Doel 5 km",bl.goal],["Weekvolume",bl.km],["Hardlopen",bl.run],["Kracht & plyo",bl.kr]].filter(x=>x[1]):[];
   const fl=[];
@@ -807,10 +815,10 @@ function viewPeriode(){
   if(c.deload)fl.push(["Deload","Hardlopen −25–30%, plyo alleen lichte pogo hops, kracht op halve sets met RIR 3"]);
   if(c.taper)fl.push(["Taper","Weekvolume −30%, intensiteit blijft"]);
   return `<div class="fade"><div class="dkop"><h1>Periode</h1><p class="muted">${esc(p.naam||"")}</p></div><div class="grid boven">
-  <section class="card stand1">${c.has?`<div class="strip2"><span><span class="label">Week</span><span class="number">${c.abs} <small>${c.tot?`van ${c.tot} weken`:"weken bezig"}</small></span></span></div><p class="muted">${esc(pLabel())}${c.note?" · "+esc(c.note):""}</p>${lijn}`:`<p>Stel in wanneer je schema begint. De app houdt daarna zelf bij in welke week en welk blok je zit.</p>`}</section>
+  <section class="card stand1">${c.has&&!gestart()?`<div class="strip2"><span><span class="label">Begint over</span><span class="number">${totStart()} <small>${totStart()===1?"dag":"dagen"}</small></span></span></div><p class="muted">Week 1 begint ${esc(startTxt())}</p>${lijn}`:c.has?`<div class="strip2"><span><span class="label">Week</span><span class="number">${c.abs} <small>${c.tot?`van ${c.tot} weken`:"weken bezig"}</small></span></span></div><p class="muted">${esc(pLabel())}${c.note?" · "+esc(c.note):""}</p>${lijn}`:`<p>Stel in wanneer je schema begint. De app houdt daarna zelf bij in welke week en welk blok je zit.</p>`}</section>
   <section class="card"><h2 class="label">Week 1 begint</h2><div class="stapel">${startPick()}</div><p class="muted">Een week loopt van maandag tot en met zondag. Cardio en Kracht passen zich elke week vanzelf aan.</p></section>
   ${tl?`<section class="card"><h2 class="label">Overzicht</h2>${tl}${adaptOn()?`<div class="uitleg muted"><span><i class="n"></i>nu</span><span><i class="p"></i>voorbij</span><span><i class="d"></i>deload</span></div>`:""}</section>`:""}
-  ${fl.length?`<section class="card"><h2 class="label">Deze week</h2>${rows(fl)}</section>`:""}
+  ${fl.length&&gestart()?`<section class="card"><h2 class="label">Deze week</h2>${rows(fl)}</section>`:""}
   ${lines.length?`<section class="card"><h2 class="label">${esc(bl.focus||"Dit blok")}</h2>${rows(lines)}</section>`:""}
   </div></div>`;
 }
@@ -824,7 +832,7 @@ function viewInfo(){
   const secs=(p.info||[]).map(sec=>{
     let body="";
     if(sec.blokken&&hasBlokken()){
-      body=p.blokken.map((b,bi)=>`<div class="tlb"><div class="card-head"><span class="label">Blok ${b.n} · week ${esc(b.w||"")}${bi===c.blok-1&&c.has?` <i class="tag">Nu</i>`:""}</span><span class="number">${esc(b.goal||"")}</span></div>
+      body=p.blokken.map((b,bi)=>`<div class="tlb"><div class="card-head"><span class="label">Blok ${b.n} · week ${esc(b.w||"")}${bi===c.blok-1&&gestart()?` <i class="tag">Nu</i>`:""}</span><span class="number">${esc(b.goal||"")}</span></div>
         ${b.focus?`<p>${esc(b.focus)}</p>`:""}${b.km?`<div class="stap"><span class="label">Weekvolume</span><p>${esc(b.km)}</p></div>`:""}${b.run?`<div class="stap"><span class="label">Hardlopen</span><p>${esc(b.run)}</p></div>`:""}${b.kr?`<div class="stap"><span class="label">Kracht & plyo</span><p>${esc(b.kr)}</p></div>`:""}</div>`).join("");
     }else if(sec.blokken)return "";
     else if(sec.punten)body=`<ul>${sec.punten.map(t=>{const k=t.indexOf(":");return k>0&&k<40?`<li><b>${esc(t.slice(0,k+1))}</b>${esc(t.slice(k+1))}</li>`:`<li>${esc(t)}</li>`}).join("")}</ul>`;

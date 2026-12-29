@@ -108,3 +108,4 @@ Gemaakt vóór de ombouw, uit de code van v24. De laatste kolom is na de ombouw 
 - Escape gaat op pc terug of sluit een venster.
 - Rusttimer (29 december): start bij een afgevinkte set met de rust uit het schema; -15/+15 seconden, stoppen, geluid en scherm aan. Bij Info uit of stil te zetten. Bij plyo een losse knop.
 - Trainingstijd (29 december): loopt vanaf Start training of de eerste set tot de sessie gedaan is; aan te passen door erop te tikken. Gaat als extra veld `tijden` mee in de logboek-export; oude versies negeren dat.
+- Startdatum in de toekomst (29 december, fout uit v24): weken vóór de startdatum zijn nu leeg, met een aftelling en een knop naar week 1.
