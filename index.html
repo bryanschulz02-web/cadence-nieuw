@@ -310,8 +310,11 @@ function kzKies(van,naar){
   S.kz[k]=naar;if(c.v==="detail")c.id=naar;save();dlgClose();render();
   toast("Gekozen: "+byId(naar).title,"Ongedaan maken",()=>{if(oud)S.kz[k]=oud;else delete S.kz[k];S.mv=mv;if(c.v==="detail"&&cur()===c){if(oud)c.id=cid;else stack.pop()}save();render()});
 }
-const kzCard=s=>`<div class="card kies"><div class="card-head"><span class="label">Kies je training</span><span class="muted">${esc([S.flex?"":(s.when||"").toLowerCase(),!S.flex&&isMissed(s)?"gemist":""].filter(Boolean).join(" · "))}</span></div>${kzRijen(s)}</div>`;
+const kzCard=s=>`<div class="card kies"><div class="card-head"><span class="label">Kies je training</span><span class="muted">${esc([S.flex?"":(s.when||"").toLowerCase(),!S.flex&&isMissed(s)?"gemist":""].filter(Boolean).join(" · "))}</span></div>${kzRijen(s)}${acties(s)}</div>`;
 const kzWissel=s=>s.groep&&!s.opties&&!isDone(s.id)?`<button class="wissel" onclick="event.stopPropagation();kzForm('${s.id}')">Andere training kiezen</button>`:"";
+/* onder een kaart: verplaatsen of inhalen, en bij een keuze wisselen */
+const mvLink=s=>canMove(s)?`<button class="wissel" onclick="event.stopPropagation();mvForm('${s.id}')">${isMissed(s)?"Inhalen":"Verplaats"}</button>`:"";
+const acties=s=>{const h=mvLink(s)+kzWissel(s);return h&&`<div class="acties">${h}</div>`};
 /* openen: een sessie zonder keuze vraagt eerst welke training het wordt */
 const naarS=s=>s.opties?`kzForm('${s.id}')`:`nav('detail','${s.id}')`;
 
@@ -377,12 +380,13 @@ function missedDlg(){
 /* één venster voor verplaatsen, inhalen en wisselen: tik op de dag */
 function mvForm(id){
   const s=byId(id),days=wkDays(),now=effDay(s),moved=now!==s.day;
+  /* alleen dagen die nog kunnen: voorbije dagen en de huidige dag van de sessie vallen weg */
   const rows=days.map((d,i)=>{
-    const past=viewOff<=0&&i<todayIdx,L=dayList(i).filter(x=>x.id!==id);
-    const sub=[i===now?(isMissed(s)?"Gemist":"Staat nu hier"):"",L.map(x=>x.title).join(" · ")].filter(Boolean).join(" · ")||(past?"Voorbij":"Vrij");
-    return `<button class="row mvd${i===now?" on":""}" ${past||i===now?"disabled":""} onclick="mvPick('${id}',${i})"><b>${esc(fmtD(d))}</b><span class="muted vul">${esc(sub)}</span>${i===todayIdx&&!viewOff?`<i class="tag">Vandaag</i>`:""}</button>`;
+    if(i===now||(viewOff<=0&&i<todayIdx))return "";
+    const bezet=dayList(i).filter(x=>x.id!==id).map(x=>x.title).join(" · "),n=viewOff?-1:i-todayIdx;
+    return `<button class="row mvd" onclick="mvPick('${id}',${i})"><b>${n===0?"Vandaag":n===1?"Morgen":esc(DAYS[i])}</b><span class="muted vul">${esc(fmtD(d).slice(3)+" · "+(bezet||"vrij"))}</span>${ic(IC.n)}</button>`;
   }).join("");
-  dlg(`<h3>${esc(s.title)}</h3><p>${isMissed(s)?"Op welke dag haal je hem in?":"Naar welke dag?"}</p><div class="velden mvl7">${rows}</div>
+  dlg(`<h3>${esc(s.title)}</h3><p>${!rows?"Er zijn deze week geen dagen meer om naar te verplaatsen.":isMissed(s)?"Op welke dag haal je hem in?":"Staat nu op "+esc(DAYS[now].toLowerCase())+". Naar welke dag?"}</p><div class="velden mvl7">${rows}</div>
   <div class="controls">${moved?`<button class="button" onclick="mvClear('${id}')">Terugzetten</button>`:""}<button class="button" onclick="dlgClose()">Annuleren</button></div>`);
 }
 function mvPick(id,i){
@@ -614,7 +618,7 @@ function sessCard(s){
   if(s.opties)return kzCard(s);
   const w=isK(s)&&isDone(s.id)&&wtVind(s),[v,u]=w&&wtMs(s,w)>=6e4?[String(Math.round(wtMs(s,w)/6e4)),"min"]:isK(s)?[String(exCount(s)),"oefeningen"]:durParts(s.dur);
   return `<div class="card sess ${isDone(s.id)?"isdone":""}" style="--c:${kleur(s)}" onclick="nav('detail','${s.id}')"><span class="soort">${sIc(s)}</span>
-   <div class="vul"><span class="label">${esc(soort(s))}</span><h3>${esc(s.title)}</h3>${s.sub?`<span class="muted">${esc(s.sub)}</span>`:""}${!S.flex&&isMissed(s)?`<span class="label caution">Gemist</span>`:""}${!S.flex&&S.mv[dk(s.id)]&&effDay(s)!==s.day?`<span class="muted">Verplaatst · was ${esc(SHORT[s.day].toLowerCase())}</span>`:""}${S.flex&&fxList(s.id).length?`<span class="muted good">Gedaan ${fxList(s.id).map(fmtD).join(", ")}${fxList(s.id).length>1?" · "+(fxList(s.id).length-1)+" extra":""}</span>`:""}${kzWissel(s)}</div>
+   <div class="vul"><span class="label">${esc(soort(s))}</span><h3>${esc(s.title)}</h3>${s.sub?`<span class="muted">${esc(s.sub)}</span>`:""}${!S.flex&&isMissed(s)?`<span class="label caution">Gemist</span>`:""}${!S.flex&&S.mv[dk(s.id)]&&effDay(s)!==s.day?`<span class="muted">Verplaatst · was ${esc(SHORT[s.day].toLowerCase())}</span>`:""}${S.flex&&fxList(s.id).length?`<span class="muted good">Gedaan ${fxList(s.id).map(fmtD).join(", ")}${fxList(s.id).length>1?" · "+(fxList(s.id).length-1)+" extra":""}</span>`:""}${acties(s)}</div>
    ${v?`<span class="maat">${num(v)}${u?`<span class="muted">${esc(u)}</span>`:""}</span>`:""}${ck(s.id)}</div>`;
 }
 function nextSess(){
@@ -628,7 +632,7 @@ function heroCard(s){
   const k=isK(s),[v,u]=durParts(s.dur),q=k?setStand(s):null;
   return `<div class="card hero" style="--c:${kleur(s)}" onclick="nav('detail','${s.id}')"><div class="card-head"><span class="label soort">${sIc(s)}${esc(soort(s))}</span>${ck(s.id)}</div><h2>${esc(s.title)}</h2>${s.sub?`<p class="muted">${esc(s.sub)}</p>`:""}
     ${k?`<div class="setlijn"><span class="progress" style="--value:${q.n?q.d/q.n*100:0}%;--color:var(--c)"></span><span class="muted">${esc(exCount(s)+" oefeningen · "+(q.d?q.d+" van "+q.n+" sets":q.n+" sets"))}</span></div>`:vormHtml(s,64)}
-    <div class="voet">${num(v,u)}<span class="button go">Open</span></div>${kzWissel(s)}</div>`;
+    <div class="voet">${num(v,u)}<span class="button go">Open</span></div>${acties(s)}</div>`;
 }
 function flexList(){
   const {todo,done}=fxList2(),kop=(t,n)=>`<div class="kop"><span class="label">${t}</span><span class="number">${n}</span></div>`;
@@ -822,7 +826,7 @@ function viewDetail(id){
   const s=byId(id);if(!s||s.opties)return viewHome();
   const d=isDone(id);
   return `<div class="fade">${isK(s)?detailKracht(s):detailCardio(s)}
-  ${wkOverride!=null?`<p class="muted">Zo ziet deze sessie eruit in week ${wkOverride}.</p>`:""}${kzWissel(s)}<button class="button breed ${d?"gedaan":"go"}" onclick="toggleDone('${id}')">${d?ic(IC.ok):""}${S.flex?(d?`Gedaan ${fxList(id).map(fmtD).join(", ")} · tik voor opties`:"Markeer als gedaan"):d?"Gedaan · tik om te herstellen":"Markeer als gedaan"}</button></div>`;
+  ${wkOverride!=null?`<p class="muted">Zo ziet deze sessie eruit in week ${wkOverride}.</p>`:""}${kzWissel(s)}<button class="button breed ${d?"gedaan":"go"}" onclick="toggleDone('${id}')">${d?ic(IC.ok):""}${S.flex?(d?`Gedaan ${fxList(id).map(fmtD).join(", ")} · tik voor opties`:"Markeer als gedaan"):d?"Gedaan · tik om te herstellen":"Markeer als gedaan"}</button>${canMove(s)?`<button class="button breed" style="margin-top:0" onclick="mvForm('${s.id}')">${isMissed(s)?"Inhalen":"Verplaats"}</button>`:""}</div>`;
 }
 
 function viewPeriode(){

@@ -110,3 +110,4 @@ Gemaakt vóór de ombouw, uit de code van v24. De laatste kolom is na de ombouw 
 - Trainingstijd (29 december): loopt vanaf Start training of de eerste set tot de sessie gedaan is; aan te passen door erop te tikken. Gaat als extra veld `tijden` mee in de logboek-export; oude versies negeren dat.
 - Startdatum in de toekomst (29 december, fout uit v24): weken vóór de startdatum zijn nu leeg, met een aftelling en een knop naar week 1.
 - Keuze tussen trainingen (29 december): geef twee of meer sessies in het schema dezelfde waarde bij `"keuze"`, bijvoorbeeld `"keuze": "dinsdag"`. Mag cardio en kracht door elkaar. De gebruiker kiest per week; alleen de gekozen sessie telt. Zonder dat veld verandert er niets. Zie `schema-voorbeeld-keuze.json`. Oudere versies van de app kennen het veld niet en tonen beide sessies.
+- Verplaatsen (29 december): knop ook op elke kaart in het overzicht en onderaan de training; het venster toont alleen dagen die nog kunnen.
