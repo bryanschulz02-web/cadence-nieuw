@@ -1,0 +1,116 @@
+{
+ "v": 1,
+ "naam": "Voorbeeld met keuze",
+ "gebruiker": "",
+ "weken": 8,
+ "cardio": [
+  {
+   "id": "c-di",
+   "day": 1,
+   "when": "Avond",
+   "type": "Voetbal",
+   "title": "Voetbaltraining",
+   "sub": "Met het team",
+   "dur": "90 min",
+   "keuze": "dinsdag"
+  },
+  {
+   "id": "c-di2",
+   "day": 1,
+   "when": "Avond",
+   "type": "Hardlopen",
+   "title": "Intervallen",
+   "sub": "Vervangt voetbal",
+   "dur": "45 min",
+   "keuze": "dinsdag",
+   "stats": [
+    [
+     "Zone",
+     "Z4–5"
+    ],
+    [
+     "RPE",
+     "8"
+    ]
+   ],
+   "steps": [
+    [
+     "Warming-up",
+     "10 min rustig inlopen"
+    ],
+    [
+     "Kern",
+     "8 × 400 m"
+    ],
+    [
+     "Herstel",
+     "90 sec wandelen"
+    ],
+    [
+     "Cooling-down",
+     "10 min rustig uitlopen"
+    ]
+   ]
+  },
+  {
+   "id": "c-za",
+   "day": 5,
+   "when": "Dag",
+   "type": "Hardlopen",
+   "title": "Rustige duurloop",
+   "dur": "40 min",
+   "stats": [
+    [
+     "Zone",
+     "Z2"
+    ]
+   ]
+  }
+ ],
+ "kracht": [
+  {
+   "id": "k-do",
+   "day": 3,
+   "when": "Avond",
+   "title": "Full body",
+   "sub": "",
+   "dur": "50 min",
+   "blocks": [
+    {
+     "ex": [
+      [
+       "1",
+       "Goblet Squat",
+       "Benen",
+       "3",
+       "8–10",
+       "RIR 2",
+       "2 min",
+       ""
+      ],
+      [
+       "2",
+       "Dumbbell Bench Press",
+       "Borst",
+       "3",
+       "8–10",
+       "RIR 2",
+       "2 min",
+       ""
+      ],
+      [
+       "3",
+       "Seated Cable Row",
+       "Rug",
+       "3",
+       "10–12",
+       "RIR 2",
+       "90 sec",
+       ""
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

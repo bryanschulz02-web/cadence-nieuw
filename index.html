@@ -128,11 +128,11 @@ const DEFAULT_PLAN={v:1,naam:"Bryan · Hybride",gebruiker:"Bryan",profiel:"Bryan
 /* TESTVERSIE: eigen opslag, zodat de echte trainingen niet veranderen. Bij de eerste keer openen wordt de echte opslag
    alleen gelezen en overgenomen. Na goedkeuring: const KEY="hybride.state.v1",BRON=KEY; */
 const KEY="cadence.nieuw.v1",BRON="hybride.state.v1";
-let S={start:"",done:{},plan:null,theme:"dark",size:0,log:{},names:{},flex:false,fx:{},mv:{},wt:{},rt:2,rust:null};
+let S={start:"",done:{},plan:null,theme:"dark",size:0,log:{},names:{},flex:false,fx:{},mv:{},wt:{},rt:2,rust:null,kz:{}};
 (function(){
   let q=null;
   try{q=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(BRON))}catch(e){}
-  if(q&&typeof q==="object"){S.start=q.start||"";S.done=(q.done&&typeof q.done==="object")?q.done:{};S.plan=q.plan||null;S.theme=["light","auto"].includes(q.theme)?q.theme:"dark";S.size=[1,2].includes(+q.size)?+q.size:0;S.log=(q.log&&typeof q.log==="object")?q.log:{};S.names=(q.names&&typeof q.names==="object")?q.names:{};S.flex=!!q.flex;S.fx=(q.fx&&typeof q.fx==="object")?q.fx:{};S.mv=(q.mv&&typeof q.mv==="object")?q.mv:{};S.wt=(q.wt&&typeof q.wt==="object")?q.wt:{};S.rt=[0,1].includes(q.rt)?q.rt:2;S.rust=q.rust&&q.rust.e?q.rust:null}
+  if(q&&typeof q==="object"){S.start=q.start||"";S.done=(q.done&&typeof q.done==="object")?q.done:{};S.plan=q.plan||null;S.theme=["light","auto"].includes(q.theme)?q.theme:"dark";S.size=[1,2].includes(+q.size)?+q.size:0;S.log=(q.log&&typeof q.log==="object")?q.log:{};S.names=(q.names&&typeof q.names==="object")?q.names:{};S.flex=!!q.flex;S.fx=(q.fx&&typeof q.fx==="object")?q.fx:{};S.mv=(q.mv&&typeof q.mv==="object")?q.mv:{};S.wt=(q.wt&&typeof q.wt==="object")?q.wt:{};S.kz=(q.kz&&typeof q.kz==="object")?q.kz:{};S.rt=[0,1].includes(q.rt)?q.rt:2;S.rust=q.rust&&q.rust.e?q.rust:null}
   // migratie: eerder handmatig gekozen blok/week omzetten naar een startdatum
   if(!S.start&&q&&q.blok&&((q.blok-1)*8+(q.week||1))>1){
     const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((q.blok-1)*8+(q.week||1)-1)*7);
@@ -283,10 +283,37 @@ function refresh(){
   const p=PLAN(),c=ctx();
   CARDIO=JSON.parse(JSON.stringify(p.cardio));KRACHT=JSON.parse(JSON.stringify(p.kracht));
   if(adaptOn()){CARDIO.forEach(s=>cardioMod(s,c));KRACHT.forEach(s=>krachtMod(s,c))}
-  ALL=[...CARDIO,...KRACHT];
+  ALL=keuzes([...CARDIO,...KRACHT]);
   WEEK=voorStart()?DAYS.map(()=>[]):DAYS.map((_,i)=>ALL.filter(s=>s.day===i).sort((a,b)=>(a.when==="Ochtend"?0:1)-(b.when==="Ochtend"?0:1)));
 }
 const byId=id=>ALL.find(s=>s.id===id);
+/* ================= KEUZE TUSSEN TRAININGEN =================
+   Sessies met dezelfde waarde bij "keuze" in het schema zijn alternatieven: per week telt er één.
+   Zonder keuze staat er een plaatshouder met .opties; S.kz "week|keuze" -> gekozen sessie. Wat al gedaan is, is gekozen. */
+function keuzes(L){
+  const G={};L.forEach(s=>{if(s.keuze)(G[s.keuze]=G[s.keuze]||[]).push(s)});
+  return L.filter(s=>{const g=G[s.keuze];return !g||g.length<2||g[0]===s}).map(s=>{
+    const g=G[s.keuze];if(!g||g.length<2)return s;
+    const k=g.find(x=>isDone(x.id))||g.find(x=>x.id===S.kz[kzKey(s.keuze)]);
+    return k?Object.assign(k,{groep:g,uid:s.id}):Object.assign({},s,{opties:g,groep:g,uid:s.id,title:g.map(x=>x.title).join(" of "),sub:"",blocks:[],stats:[],steps:[],note:"",ban:[]});
+  });
+}
+const kzKey=k=>weekKey()+"|"+k;
+function kzForm(id){
+  const s=byId(id);if(!s||!s.groep)return;
+  dlg(`<h3>Kies je training</h3><p>Je kiest per week. Alleen de training die je kiest telt mee.</p><div class="velden">${kzRijen(s)}</div><div class="controls"><button class="button" onclick="dlgClose()">Annuleren</button></div>`);
+}
+const kzRijen=s=>s.groep.map(x=>`<button class="row" style="--c:${kleur(x)}" onclick="event.stopPropagation();kzKies('${s.id}','${x.id}')"><span class="soort">${sIc(x)}</span><span class="vul">${esc(x.title)}<span class="muted">${esc([isK(x)?"Kracht":x.type,x.dur,x.sub].filter(Boolean).join(" · "))}</span></span>${!s.opties&&x.id===s.id?`<i class="tag">Gekozen</i>`:ic(IC.n)}</button>`).join("");
+function kzKies(van,naar){
+  const s=byId(van),k=kzKey(s.keuze),oud=S.kz[k],mv=Object.assign({},S.mv),c=cur(),cid=c.id;
+  if(van!==naar&&S.mv[dk(van)]){S.mv[dk(naar)]=S.mv[dk(van)];delete S.mv[dk(van)]} // een verplaatste keuze blijft op zijn nieuwe dag
+  S.kz[k]=naar;if(c.v==="detail")c.id=naar;save();dlgClose();render();
+  toast("Gekozen: "+byId(naar).title,"Ongedaan maken",()=>{if(oud)S.kz[k]=oud;else delete S.kz[k];S.mv=mv;if(c.v==="detail"&&cur()===c){if(oud)c.id=cid;else stack.pop()}save();render()});
+}
+const kzCard=s=>`<div class="card kies"><div class="card-head"><span class="label">Kies je training</span><span class="muted">${esc([S.flex?"":(s.when||"").toLowerCase(),!S.flex&&isMissed(s)?"gemist":""].filter(Boolean).join(" · "))}</span></div>${kzRijen(s)}</div>`;
+const kzWissel=s=>s.groep&&!s.opties&&!isDone(s.id)?`<button class="wissel" onclick="event.stopPropagation();kzForm('${s.id}')">Andere training kiezen</button>`:"";
+/* openen: een sessie zonder keuze vraagt eerst welke training het wordt */
+const naarS=s=>s.opties?`kzForm('${s.id}')`:`nav('detail','${s.id}')`;
 
 /* ================= AFVINKEN ================= */
 function weekKey(){
@@ -324,7 +351,7 @@ function fxAdd(id,day){
   fxClean();save();dlgClose();render();
 }
 function fxDel(id,i){const k=dk(id);if(S.fx[k]){S.fx[k].splice(i,1);if(!S.fx[k].length)delete S.fx[k]}save();dlgClose();render()}
-function fxClean(){const lim=new Date(today0());lim.setDate(lim.getDate()-400);const ls=iso(lim);Object.keys(S.fx).forEach(k=>{if(k.split("|")[0]<ls)delete S.fx[k]});Object.keys(S.mv).forEach(k=>{if(k.split("|")[0]<ls)delete S.mv[k]})}
+function fxClean(){const lim=new Date(today0());lim.setDate(lim.getDate()-400);const ls=iso(lim);Object.keys(S.fx).forEach(k=>{if(k.split("|")[0]<ls)delete S.fx[k]});Object.keys(S.mv).forEach(k=>{if(k.split("|")[0]<ls)delete S.mv[k]});Object.keys(S.kz).forEach(k=>{if(k.split("|")[0]<ls)delete S.kz[k]})}
 /* inhalen: een gemiste sessie naar een andere dag van deze week verplaatsen (vaste dagen) */
 function effDay(s){const m=S.mv[dk(s.id)];if(m&&!S.flex){const i=wkDays().indexOf(m);if(i>=0)return i}return s.day}
 function dayList(i){return WEEK.reduce((a,l)=>a.concat(l),[]).filter(s=>effDay(s)===i).sort((a,b)=>(a.when==="Ochtend"?0:1)-(b.when==="Ochtend"?0:1))}
@@ -434,11 +461,12 @@ const IC={
   r:'<circle cx="15" cy="4.500" r="1.800"/><path d="M13.200 8.500l-3.200 5 3.700 2.300-1.300 5M13.200 8.500l-4-.4-2.400 3M13.200 8.500l2 3.200 3.300.6M10 13.500l-1.700 3.300-4 .2"/>',
   x:'<path d="M3 12h4l2.500-6 4 12 2.500-6h5"/>',rust:'<path d="M19 14.500A8 8 0 0 1 9.500 5 8 8 0 1 0 19 14.500Z"/>',
   l:'<path d="m14.500 6-6 6 6 6"/>',n:'<path d="m9.500 6 6 6-6 6"/>',d:'<path d="m6 9.500 6 6 6-6"/>',ok:'<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+  kies:'<path d="M4 8h13M13.500 4.500 17 8l-3.500 3.500M20 16H7M10.500 12.500 7 16l3.500 3.500"/>',bal:'<path d="M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17ZM12 8.500l3.500 2.500-1.300 4h-4.400l-1.300-4ZM12 8.500V3.700M15.500 11l4.600-1.400M14.200 15l2.700 3.900M9.800 15l-2.700 3.900M8.500 11 3.900 9.600"/>',
   home:'<path d="M4 11.500 12 5l8 6.500V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z"/>',volledig:'<path d="M5 6h14v13H5ZM5 10h14M9 4v4M15 4v4"/>',
   progressie:'<path d="M5 19v-6M10 19V9M15 19v-8M20 19V5"/>',info:'<path d="M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17ZM12 11v5M12 8v.1"/>'};
 const isK=s=>s.id[0]==="k";
-const kleur=s=>isK(s)?"var(--kracht)":"var(--cardio)";
-const sIc=s=>ic(IC[isK(s)?"k":/fiets|bike|cycl/i.test(s.type)?"b":/lop|loop|run/i.test(s.type)?"r":"x"]);
+const kleur=s=>s.opties?"var(--text)":isK(s)?"var(--kracht)":"var(--cardio)";
+const sIc=s=>ic(IC[s.opties?"kies":isK(s)?"k":/voetbal|football|soccer/i.test(s.type+" "+s.title)?"bal":/fiets|bike|cycl/i.test(s.type)?"b":/lop|loop|run/i.test(s.type)?"r":"x"]);
 const soort=s=>[isK(s)?"Kracht":(s.type||"Cardio"),S.flex?"":(s.when||"").toLowerCase()].filter(Boolean).join(" · ");
 const num=(v,u)=>`<span class="number${String(v).length>9?" lang":""}">${esc(v)}${u?` <small>${esc(u)}</small>`:""}</span>`;
 /* grafieken tekenen pas als hun vak op de pagina staat: render() werkt deze rij af */
@@ -471,11 +499,11 @@ function vorm(s){
   if(!core)out.push(b(Math.max(10,minuten(s)-side),H[zn],zn));
   return out.concat(tail);
 }
-const vormHtml=(s,h)=>chart(el=>Charts.blocks(el,{label:"Opbouw van "+s.title,height:h,max:112,items:vorm(s)}),"vorm");
+const vormHtml=(s,h)=>!(s.steps||[]).length&&!(s.stats||[]).length?"":chart(el=>Charts.blocks(el,{label:"Opbouw van "+s.title,height:h,max:112,items:vorm(s)}),"vorm");
 /* bovenbalk per scherm */
 function viewBar(){
   const c=cur(),terug="<span></span>";
-  if(c.v==="detail"){const s=byId(c.id);if(s)return terug+"<span></span>"+(canMove(s)?`<button class="back actie" onclick="mvForm('${s.id}')">${isMissed(s)?"Inhalen":"Verplaats"}</button>`:"<span></span>")}
+  if(c.v==="detail"){const s=byId(c.id);if(s&&!s.opties)return terug+"<span></span>"+(canMove(s)?`<button class="back actie" onclick="mvForm('${s.id}')">${isMissed(s)?"Inhalen":"Verplaats"}</button>`:"<span></span>")}
   if(c.v==="periode")return terug+"<span></span><span></span>";
   if(c.v==="schema")return terug+"<span></span><span></span>";
   const p=ctx(),u=PLAN().gebruiker||"";
@@ -484,7 +512,7 @@ function viewBar(){
 const lgFull=id=>{const {key,n}=LG[id],en=lgEntry(key,false);return !!en&&en.s.filter(lgOk).length>=Math.max(n,en.s.length)};
 const dKop=s=>`<div class="dkop"><span class="label" style="color:${kleur(s)}">${esc(isK(s)?"Kracht":s.type||"Cardio")}</span><h1>${esc(s.title)}</h1><p class="muted">${dayTxt(s)} · ${esc([(s.when||"").toLowerCase(),s.sub].filter(Boolean).join(" · "))}</p></div>`;
 function ringen(){
-  const wc=weekCount(),K=ALL.filter(isK),C=ALL.filter(s=>!isK(s)),n=L=>L.filter(s=>isDone(s.id)).length;
+  const wc=weekCount(),K=ALL.filter(s=>!s.opties&&isK(s)),C=ALL.filter(s=>!s.opties&&!isK(s)),n=L=>L.filter(s=>isDone(s.id)).length;
   const r=(lab,d,t,c)=>`<div class="dial"><div class="ring${d?"":" nul"}" role="img" aria-label="${lab}: ${d} van ${t}" style="--value:${t?d/t*100:0};--color:${c}"><svg aria-hidden="true" viewBox="0 0 180 180"><circle class="bg" cx="90" cy="90" r="84"/><circle class="fg" cx="90" cy="90" r="84" pathLength="100"/></svg><div class="content"><span class="number">${d}<small>/${t}</small></span></div></div><span class="label">${lab}</span></div>`;
   return `<section class="card week-stand"><div class="card-head"><h2 class="label">${viewOff?"Gekozen week":"Deze week"}</h2><span class="muted">${wc.dd} van ${wc.y} sessies${wc.extra?` · ${wc.extra} extra`:""}</span></div>
   <div class="dials">${K.length?r("Kracht",n(K),K.length,"var(--kracht)"):""}${C.length?r("Cardio",n(C),C.length,"var(--cardio)"):""}${r("Totaal",wc.dd,wc.y,"var(--good)")}</div></section>`;
@@ -583,9 +611,10 @@ function wtZet(id,v){
 function ck(id){return `<button class="ck ${isDone(id)?"on":""}${isDone(id)&&lastTog===id?" pop":""}" role="checkbox" aria-checked="${isDone(id)}" aria-label="Gedaan" onclick="toggleDone('${id}',event)">${ic(IC.ok)}</button>`}
 function durParts(d){const m=String(d||"").match(/^([\d–~,.\-]+)\s*(min|uur|km|u)?$/i);return m?[m[1],(m[2]||"")]:[String(d||""),""]}
 function sessCard(s){
+  if(s.opties)return kzCard(s);
   const w=isK(s)&&isDone(s.id)&&wtVind(s),[v,u]=w&&wtMs(s,w)>=6e4?[String(Math.round(wtMs(s,w)/6e4)),"min"]:isK(s)?[String(exCount(s)),"oefeningen"]:durParts(s.dur);
   return `<div class="card sess ${isDone(s.id)?"isdone":""}" style="--c:${kleur(s)}" onclick="nav('detail','${s.id}')"><span class="soort">${sIc(s)}</span>
-   <div class="vul"><span class="label">${esc(soort(s))}</span><h3>${esc(s.title)}</h3>${s.sub?`<span class="muted">${esc(s.sub)}</span>`:""}${!S.flex&&isMissed(s)?`<span class="label caution">Gemist</span>`:""}${!S.flex&&S.mv[dk(s.id)]&&effDay(s)!==s.day?`<span class="muted">Verplaatst · was ${esc(SHORT[s.day].toLowerCase())}</span>`:""}${S.flex&&fxList(s.id).length?`<span class="muted good">Gedaan ${fxList(s.id).map(fmtD).join(", ")}${fxList(s.id).length>1?" · "+(fxList(s.id).length-1)+" extra":""}</span>`:""}</div>
+   <div class="vul"><span class="label">${esc(soort(s))}</span><h3>${esc(s.title)}</h3>${s.sub?`<span class="muted">${esc(s.sub)}</span>`:""}${!S.flex&&isMissed(s)?`<span class="label caution">Gemist</span>`:""}${!S.flex&&S.mv[dk(s.id)]&&effDay(s)!==s.day?`<span class="muted">Verplaatst · was ${esc(SHORT[s.day].toLowerCase())}</span>`:""}${S.flex&&fxList(s.id).length?`<span class="muted good">Gedaan ${fxList(s.id).map(fmtD).join(", ")}${fxList(s.id).length>1?" · "+(fxList(s.id).length-1)+" extra":""}</span>`:""}${kzWissel(s)}</div>
    ${v?`<span class="maat">${num(v)}${u?`<span class="muted">${esc(u)}</span>`:""}</span>`:""}${ck(s.id)}</div>`;
 }
 function nextSess(){
@@ -595,10 +624,11 @@ function nextSess(){
 }
 /* grote kaart: de eerstvolgende sessie, op zijn eigen plek in de lijst */
 function heroCard(s){
+  if(s.opties)return kzCard(s);
   const k=isK(s),[v,u]=durParts(s.dur),q=k?setStand(s):null;
   return `<div class="card hero" style="--c:${kleur(s)}" onclick="nav('detail','${s.id}')"><div class="card-head"><span class="label soort">${sIc(s)}${esc(soort(s))}</span>${ck(s.id)}</div><h2>${esc(s.title)}</h2>${s.sub?`<p class="muted">${esc(s.sub)}</p>`:""}
     ${k?`<div class="setlijn"><span class="progress" style="--value:${q.n?q.d/q.n*100:0}%;--color:var(--c)"></span><span class="muted">${esc(exCount(s)+" oefeningen · "+(q.d?q.d+" van "+q.n+" sets":q.n+" sets"))}</span></div>`:vormHtml(s,64)}
-    <div class="voet">${num(v,u)}<span class="button go">Open</span></div></div>`;
+    <div class="voet">${num(v,u)}<span class="button go">Open</span></div>${kzWissel(s)}</div>`;
 }
 function flexList(){
   const {todo,done}=fxList2(),kop=(t,n)=>`<div class="kop"><span class="label">${t}</span><span class="number">${n}</span></div>`;
@@ -612,7 +642,7 @@ function viewHome(){
   const r=PLAN().rust||{},list=dayList(selDay),d=dateOf(selDay),dl=dayLoadEff(selDay),ms=missedList();
   const today=!viewOff&&selDay===todayIdx,first=today?list.find(s=>!isDone(s.id)):null;
   const nx=today&&!S.flex&&!first&&!voorStart()?nextSess():null,sl=wkAni?" sl-"+wkAni:"";
-  const dag=i=>{const L=dayList(i),x=dayLoadEff(i);return `<div class="day${i===selDay?" sel":""}${i===todayIdx&&!viewOff?" today":""}"><button class="dagknop" aria-pressed="${i===selDay}" onclick="selectDay(${i})"><span class="label">${SHORT[i]}</span>${num(dateOf(i).getDate())}<span class="load ${x}">${voorStart()?"":LOADTXT[x]}</span></button>${L.map(s=>`<div class="wses${isDone(s.id)?" isdone":""}" style="--c:${kleur(s)}" onclick="nav('detail','${s.id}')">${sIc(s)}<span class="vul">${esc(s.title)}<span class="muted">${esc([s.dur,isMissed(s)?"gemist":""].filter(Boolean).join(" · "))}</span></span>${ck(s.id)}</div>`).join("")||`<span class="muted">${voorStart()?"–":"Rustdag"}</span>`}</div>`};
+  const dag=i=>{const L=dayList(i),x=dayLoadEff(i);return `<div class="day${i===selDay?" sel":""}${i===todayIdx&&!viewOff?" today":""}"><button class="dagknop" aria-pressed="${i===selDay}" onclick="selectDay(${i})"><span class="label">${SHORT[i]}</span>${num(dateOf(i).getDate())}<span class="load ${x}">${voorStart()?"":LOADTXT[x]}</span></button>${L.map(s=>`<div class="wses${isDone(s.id)?" isdone":""}" style="--c:${kleur(s)}" onclick="${naarS(s)}">${sIc(s)}<span class="vul">${esc(s.title)}<span class="muted">${esc([s.opties?"kies er één":s.dur,isMissed(s)?"gemist":""].filter(Boolean).join(" · "))}</span></span>${s.opties?ic(IC.n):ck(s.id)}</div>`).join("")||`<span class="muted">${voorStart()?"–":"Rustdag"}</span>`}</div>`};
   const wacht=voorStart(),nd=totStart();
   return `<div class="fade thuis${S.flex?" vrij":""}">
   <section class="weekdeel"><div class="wkbar stepper"><button class="tap" onclick="weekStep(-1)" aria-label="Vorige week" ${viewOff<=offRange()[0]?"disabled":""}>${ic(IC.l)}</button>
@@ -622,7 +652,7 @@ function viewHome(){
     <div class="week${sl}">${DAYS.map((_,i)=>dag(i)).join("")}</div>`}</section>
   <section class="nu${sl}"><div class="dagkop"><div><h1>${S.flex?(viewOff?"Gekozen week":"Deze week"):today?"Vandaag":DAYS[selDay]}</h1>${S.flex?"":`<span class="muted">${esc(d.toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"}))}</span>`}</div>${S.flex||wacht?"":`<span class="load ${dl}">${LOADTXT[dl]}</span>`}</div>
   ${wacht?`<div class="card leeg">${ic(IC.volledig)}<h3>Je schema begint ${esc(startTxt())}</h3><p class="muted">Nog ${nd} ${nd===1?"dag":"dagen"}. Tot dan staat er niets gepland.</p><div class="controls"><button class="button go" onclick="naarStart()">Bekijk week 1</button><button class="button" onclick="nav('periode')">Startdatum wijzigen</button></div></div>`:S.flex?flexList():(list.length?list.map(s=>s===first?heroCard(s):sessCard(s)).join(""):`<div class="card leeg">${ic(IC.rust)}<h3>Rustdag</h3><p class="muted">${esc(r.activiteit||"Neem rust en herstel.")}</p></div>`)}
-  ${nx?`<button class="card sess" style="--c:${kleur(nx.s)}" onclick="nav('detail','${nx.s.id}')"><span class="soort">${sIc(nx.s)}</span><span class="vul"><span class="label">Hierna · ${esc(nx.lab)}</span><span class="titel">${esc(nx.s.title)}</span></span><span class="muted">${esc(nx.s.dur||"")}</span>${ic(IC.n)}</button>`:""}</section>
+  ${nx?`<button class="card sess" style="--c:${kleur(nx.s)}" onclick="${naarS(nx.s)}"><span class="soort">${sIc(nx.s)}</span><span class="vul"><span class="label">Hierna · ${esc(nx.lab)}</span><span class="titel">${esc(nx.s.title)}</span></span><span class="muted">${esc(nx.s.opties?"":nx.s.dur||"")}</span>${ic(IC.n)}</button>`:""}</section>
   <aside class="stand">${!S.flex&&ms.length?`<div class="notice mis"><span>${ms.length} ${ms.length===1?"sessie":"sessies"} gemist</span><button class="button" onclick="missedDlg()">Inhalen</button></div>`:""}${wacht?"":ringen()}</aside></div>`;
 }
 /* ================= LOGBOEK (kracht) ================= */
@@ -789,10 +819,10 @@ function detailCardio(s){
   ${s.note?`<section class="card"><h2 class="label">Let op</h2><p>${esc(s.note)}</p></section>`:""}</div></div>`;
 }
 function viewDetail(id){
-  const s=byId(id);if(!s)return viewHome();
+  const s=byId(id);if(!s||s.opties)return viewHome();
   const d=isDone(id);
   return `<div class="fade">${isK(s)?detailKracht(s):detailCardio(s)}
-  ${wkOverride!=null?`<p class="muted">Zo ziet deze sessie eruit in week ${wkOverride}.</p>`:""}<button class="button breed ${d?"gedaan":"go"}" onclick="toggleDone('${id}')">${d?ic(IC.ok):""}${S.flex?(d?`Gedaan ${fxList(id).map(fmtD).join(", ")} · tik voor opties`:"Markeer als gedaan"):d?"Gedaan · tik om te herstellen":"Markeer als gedaan"}</button></div>`;
+  ${wkOverride!=null?`<p class="muted">Zo ziet deze sessie eruit in week ${wkOverride}.</p>`:""}${kzWissel(s)}<button class="button breed ${d?"gedaan":"go"}" onclick="toggleDone('${id}')">${d?ic(IC.ok):""}${S.flex?(d?`Gedaan ${fxList(id).map(fmtD).join(", ")} · tik voor opties`:"Markeer als gedaan"):d?"Gedaan · tik om te herstellen":"Markeer als gedaan"}</button></div>`;
 }
 
 function viewPeriode(){
@@ -910,8 +940,8 @@ function calExport(){
         const tm=/ochtend/i.test(s.when)?c.m:/avond/i.test(s.when)?c.a:c.d,hh=+tm.slice(0,2),mm=+tm.slice(3);
         const s0=new Date(dt);s0.setHours(hh,mm,0,0);const e0=new Date(s0.getTime()+icsMin(s.dur)*60000);
         const f=x=>x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())+"T"+pad(x.getHours())+pad(x.getMinutes())+"00";
-        out.push("BEGIN:VEVENT","UID:"+s.id+"-"+iso(dt)+"@cadence","DTSTAMP:"+stamp,"DTSTART:"+f(s0),"DTEND:"+f(e0),
-          icsFold("SUMMARY:"+icsEsc(s.title)),icsFold("DESCRIPTION:"+icsEsc("Week "+w+" · "+(s.id[0]==="k"?"Kracht":(s.type||"Cardio"))+"\n"+icsDesc(s))));
+        out.push("BEGIN:VEVENT","UID:"+(s.uid||s.id)+"-"+iso(dt)+"@cadence","DTSTAMP:"+stamp,"DTSTART:"+f(s0),"DTEND:"+f(e0),
+          icsFold("SUMMARY:"+icsEsc(s.title)),icsFold("DESCRIPTION:"+icsEsc("Week "+w+" · "+(s.opties?"Kies je training":s.id[0]==="k"?"Kracht":(s.type||"Cardio"))+"\n"+(s.opties?s.opties.map(x=>x.title.toUpperCase()+"\n"+icsDesc(x)).join("\n\n"):icsDesc(s)))));
         if(c.al)out.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsEsc(s.title),"TRIGGER:-PT"+c.al+"M","END:VALARM");
         out.push("END:VEVENT");n++;
       });
@@ -942,10 +972,13 @@ function normPlan(o){
   const used=new Set();
   const id=(s,pre,i)=>{let v=str(s.id);if(!v.startsWith(pre))v=pre+(v||i);while(used.has(v))v+="x";used.add(v);return v};
   const day=s=>{const d=parseInt(s.day);if(!(d>=0&&d<=6))throw "Sessie ‘"+str(s.title)+"’ heeft geen geldige dag (0 = maandag … 6 = zondag).";return d};
+  const kz=s=>s.keuze?{keuze:str(s.keuze)}:{};
   const cardio=o.cardio.map((s,i)=>({id:id(s,"c-",i),day:day(s),when:str(s.when)||"Dag",type:str(s.type)||"Cardio",title:str(s.title)||"Sessie",sub:str(s.sub),dur:str(s.dur),
-    stats:(s.stats||[]).map(a=>[str(a[0]),str(a[1])]),steps:(s.steps||[]).map(a=>[str(a[0]),str(a[1])]),note:str(s.note)}));
+    stats:(s.stats||[]).map(a=>[str(a[0]),str(a[1])]),steps:(s.steps||[]).map(a=>[str(a[0]),str(a[1])]),note:str(s.note),...kz(s)}));
   const kracht=o.kracht.map((s,i)=>({id:id(s,"k-",i),day:day(s),when:str(s.when)||"Dag",title:str(s.title)||"Training",sub:str(s.sub),dur:str(s.dur),pre:str(s.pre),
-    blocks:(s.blocks||[]).map(b=>({t:str(b.t),n:str(b.n),ex:(b.ex||[]).map(e=>e&&e.ss?{ss:e.ss.map(ex)}:ex(e))}))}));
+    blocks:(s.blocks||[]).map(b=>({t:str(b.t),n:str(b.n),ex:(b.ex||[]).map(e=>e&&e.ss?{ss:e.ss.map(ex)}:ex(e))})),...kz(s)}));
+  const kn={};[...cardio,...kracht].forEach(s=>{if(s.keuze)kn[s.keuze]=(kn[s.keuze]||0)+1});
+  Object.keys(kn).forEach(k=>{if(kn[k]<2)throw "Keuze ‘"+k+"’ heeft maar één sessie. Geef minstens twee sessies dezelfde waarde bij ‘keuze’."});
   let blokken=null;
   if(Array.isArray(o.blokken)&&o.blokken.length>=1&&o.blokken.length<=8){
     let off=0;
@@ -993,7 +1026,7 @@ function loadPlanObj(o){
 function importText(t){let o;try{o=JSON.parse(t)}catch(e){tell("Dit is geen geldig schema (JSON).");return}loadPlanObj(o)}
 function importFile(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importText(r.result);r.readAsText(f);inp.value=""}
 function resetStart(){ask("Startdatum wissen?","De periode wordt weer leeg tot je een nieuwe datum kiest.","Wissen",()=>{S.start="";save();render();toast("Startdatum gewist")},1)}
-function resetDone(){ask("Alle afvinkingen wissen?","Alle gedane sessies worden weer leeg.","Wissen",()=>{S.done={};S.fx={};S.mv={};save();render();toast("Afvinkingen gewist")},1)}
+function resetDone(){ask("Alle afvinkingen wissen?","Alle gedane sessies worden weer leeg.","Wissen",()=>{S.done={};S.fx={};S.mv={};S.kz={};save();render();toast("Afvinkingen gewist")},1)}
 function resetLog(){ask("Het hele logboek wissen?","Al je gelogde sets en je progressie verdwijnen. Dit kan niet ongedaan worden gemaakt.","Wissen",()=>{S.log={};S.names={};S.wt={};save();render();toast("Logboek gewist")},1)}
 function resetPlan(){ask("Standaard schema herstellen?","Je geladen schema wordt vervangen door het standaard schema.","Herstellen",()=>{S.plan=null;save();render();toast("Standaard schema hersteld")},1)}
 /* ================= PROGRESSIE ================= */
@@ -1037,7 +1070,7 @@ let volF="";
 function setVolF(v){volF=v;render()}
 function selWk(w){cur().wk=w;render()}
 function volRow(s,now){
-  return `<div class="wses ${now&&isDone(s.id)?"isdone":""}" style="--c:${kleur(s)}" onclick="nav('detail','${s.id}')">${sIc(s)}<span class="vul">${esc(s.title)}<span class="muted">${esc([isK(s)?"Kracht":(s.type||"Cardio"),(s.when||"").toLowerCase(),s.sub].filter(Boolean).join(" · "))}</span><span class="muted duur">${esc(isK(s)?(exCount(s)+" oefeningen"):(s.dur||""))}</span></span>${now?ck(s.id):ic(IC.n)}</div>`;
+  return `<div class="wses ${now&&isDone(s.id)?"isdone":""}" style="--c:${kleur(s)}" onclick="${naarS(s)}">${sIc(s)}<span class="vul">${esc(s.title)}<span class="muted">${esc([s.opties?"Kies je training":isK(s)?"Kracht":(s.type||"Cardio"),(s.when||"").toLowerCase(),s.sub].filter(Boolean).join(" · "))}</span><span class="muted duur">${esc(s.opties?"":isK(s)?(exCount(s)+" oefeningen"):(s.dur||""))}</span></span>${now&&!s.opties?ck(s.id):ic(IC.n)}</div>`;
 }
 function viewVolledig(){
   const w=cur().wk,p=PLAN(),tot=Math.max(1,Math.min(52,totalWeeks()));
@@ -1048,7 +1081,7 @@ function viewVolledig(){
   else for(let n=1;n<=tot;n++)chips+=chip(n);
   const cc=ctx(),bl=hasBlokken()?(p.blokken[cc.blok-1]||null):null,r=p.rust||{};
   const days=DAYS.map((dn,i)=>{
-    const L=dayList(i).filter(s=>!volF||isK(s)===(volF==="k")),dl=dayLoadEff(i);
+    const L=dayList(i).filter(s=>!volF||(s.opties||[s]).some(x=>isK(x)===(volF==="k"))),dl=dayLoadEff(i);
     if(volF&&!L.length)return "";
     return `<div class="day${isNow&&i===todayIdx?" today":""}"><div class="daghoofd"><span class="label">${dn}</span><span class="load ${dl}">${LOADTXT[dl]}</span></div>${L.length?L.map(s=>volRow(s,isNow)).join(""):`<span class="muted">${esc(r.activiteit||"Rust")}</span>`}</div>`;
   }).join("");
@@ -1114,7 +1147,7 @@ function render(mode){
   refresh();
   const c=cur(),t=activeTab();
   chq=[];$("#bar").innerHTML=viewBar();
-  $("#terug").innerHTML=c.v==="detail"&&byId(c.id)||c.v==="periode"||c.v==="schema"?`<button class="back" onclick="back()">${ic(IC.l)}Terug</button>`:"";
+  $("#terug").innerHTML=c.v==="detail"&&byId(c.id)&&!byId(c.id).opties||c.v==="periode"||c.v==="schema"?`<button class="back" onclick="back()">${ic(IC.l)}Terug</button>`:"";
   if(mode)toonBalk();
   $("#nav").innerHTML=TABS.map((x,i)=>`<a href="#"${i===3?' class="solo"':""}${t===x[0]?' aria-current="page"':""} aria-label="${x[1]}" onclick="nav('${x[0]}');return false">${ic(IC[x[0]])}${x[1]}</a>`).join("");
   $("#app").innerHTML=({home:viewHome,info:viewInfo,progressie:viewProgressie,volledig:viewVolledig,detail:()=>viewDetail(c.id),periode:viewPeriode,schema:viewSchema})[c.v]();
