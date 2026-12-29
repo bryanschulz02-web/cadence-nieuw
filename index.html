@@ -18,6 +18,7 @@
 </head>
 <body>
 <header id="bar" class="topbar"></header>
+<div id="terug"></div>
 <nav id="nav" class="tabs floating" style="--count:3" aria-label="Menu"></nav>
 <main id="app" class="page wide"></main>
 <div id="rust" hidden></div>
@@ -466,7 +467,7 @@ function vorm(s){
 const vormHtml=(s,h)=>chart(el=>Charts.blocks(el,{label:"Opbouw van "+s.title,height:h,max:112,items:vorm(s)}),"vorm");
 /* bovenbalk per scherm */
 function viewBar(){
-  const c=cur(),terug=`<button class="back" onclick="back()">${ic(IC.l)}Terug</button>`;
+  const c=cur(),terug="<span></span>";
   if(c.v==="detail"){const s=byId(c.id);if(s)return terug+"<span></span>"+(canMove(s)?`<button class="back actie" onclick="mvForm('${s.id}')">${isMissed(s)?"Inhalen":"Verplaats"}</button>`:"<span></span>")}
   if(c.v==="periode")return terug+"<span></span><span></span>";
   if(c.v==="schema")return terug+"<span></span><span></span>";
@@ -1062,6 +1063,23 @@ function viewSchema(){
   </section></div></div>`;
 }
 
+/* ================= BOVENBALK (zoals in Cadence Gezondheid) =================
+   Klapt op telefoon in bij omlaag scrollen en komt terug bij omhoog. html.onder kleurt wat je bij het veren onderaan ziet. */
+let balkY=0,balkTot=0,balkRust=0,balkVinger=0;
+function toonBalk(){document.documentElement.classList.remove("ingeklapt","onder");balkY=balkTot=0;balkRust=performance.now()+300}
+(function(){
+  const H=document.documentElement,eind=()=>Math.max(0,H.scrollHeight-innerHeight),kant=o=>H.classList.toggle("onder",o);
+  addEventListener("scroll",()=>{
+    kant(scrollY>eind()/2&&eind()>0);
+    const y=Math.max(0,Math.min(eind(),scrollY)),d=y-balkY;balkY=y; // begrensd: naveren aan de rand telt niet mee
+    if(performance.now()<balkRust||innerWidth>=760)return;
+    if(y<56){H.classList.remove("ingeklapt");balkTot=0;return}
+    if(d*balkTot<0)balkTot=0;balkTot+=d;
+    if(balkTot>14)H.classList.add("ingeklapt");else if(balkTot<-10)H.classList.remove("ingeklapt");
+  },{passive:true});
+  addEventListener("touchstart",e=>{balkVinger=e.touches[0].clientY},{passive:true});
+  addEventListener("touchmove",e=>{const d=e.touches[0].clientY-balkVinger;if(d<-2&&scrollY>=eind()-1)kant(true);else if(d>2&&scrollY<=0)kant(false)},{passive:true});
+})();
 /* ================= NAVIGATIE ================= */
 let stack=[{v:"home"}],hist=false;
 function cur(){return stack[stack.length-1]}
@@ -1088,6 +1106,8 @@ function render(mode){
   refresh();
   const c=cur(),t=activeTab();
   chq=[];$("#bar").innerHTML=viewBar();
+  $("#terug").innerHTML=c.v==="detail"&&byId(c.id)||c.v==="periode"||c.v==="schema"?`<button class="back" onclick="back()">${ic(IC.l)}Terug</button>`:"";
+  if(mode)toonBalk();
   $("#nav").innerHTML=TABS.map((x,i)=>`<a href="#"${i===3?' class="solo"':""}${t===x[0]?' aria-current="page"':""} aria-label="${x[1]}" onclick="nav('${x[0]}');return false">${ic(IC[x[0]])}${x[1]}</a>`).join("");
   $("#app").innerHTML=({home:viewHome,info:viewInfo,progressie:viewProgressie,volledig:viewVolledig,detail:()=>viewDetail(c.id),periode:viewPeriode,schema:viewSchema})[c.v]();
   $("#app").className="page wide "+(mode==="fwd"||mode==="bck"?mode:mode==="tab"?"":"still");chq.forEach(([el,fn])=>{if($(el))fn(el)});rustTik();

@@ -3,7 +3,7 @@
    - Zijmarge 16 px in plaats van 24 px op telefoon: de velden om sets te loggen moeten breed genoeg zijn voor je duim.
    - Kleuren van het lichte thema staan twee keer: één keer voor "Licht" en één keer voor "Automatisch".
    - Weekstrook met zeven dagen op telefoon in plaats van alleen een stepper: een dag kiezen blijft één tik.
-   - Geen vaste bovenbalk: hij scrolt mee, op verzoek van de gebruiker. Alleen de knop Terug blijft in beeld. */
+   - De bovenbalk klapt op telefoon in bij omlaag scrollen, zoals in Cadence Gezondheid; op pc scrolt hij mee. De knop Terug blijft in beeld. */
 :root {
   --data-1: #26A3EE;             /* kracht */
   --data-2: var(--trend-1);      /* cardio */
@@ -58,7 +58,16 @@ button.row + button.row { border-top: 1px solid var(--line); }
 
 /* Bovenbalk */
 .topbar { position: static; min-height: 52px; background: none; }
-.topbar .back:not(.actie) { position: fixed; z-index: 3; top: calc(env(safe-area-inset-top) + 4px); left: 16px; } .topbar .actie { grid-column: 3; justify-self: end; }
+#terug .back { position: fixed; z-index: 4; top: calc(env(safe-area-inset-top) + 4px); left: 16px; } .topbar .actie { grid-column: 3; justify-self: end; }
+/* iOS legt een waas over de bovenkant van een app op het beginscherm, tenzij daar een vaste balk met een effen kleur staat.
+   html krijgt die kleur ook, zodat je bij het veren geen donkere strook ziet; body blijft daarom doorzichtig. */
+@media (max-width: 759px) {
+  html { background: var(--bg-top); overscroll-behavior-y: contain; } html.onder { background: var(--bg); } body { background: transparent; }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 4; height: env(safe-area-inset-top); background-color: var(--bg-top); pointer-events: none; }
+  #app { min-height: 100vh; min-height: 100dvh; background: linear-gradient(180deg, var(--bg-top) 0, var(--bg) 380px) no-repeat var(--bg); }
+  .topbar { position: sticky; background-color: var(--bg-top); transition: transform .34s cubic-bezier(.3, .8, .3, 1); } .topbar > * { transition: opacity .2s; }
+  .ingeklapt .topbar { transform: translate3d(0, calc(env(safe-area-inset-top) - 100%), 0); } .ingeklapt .topbar > * { opacity: 0; pointer-events: none; }
+}
 .topbar:has(.merk) { grid-template-columns: auto minmax(8px, 1fr) auto; }
 .merk { display: flex; align-items: center; gap: 10px; } .merk img { display: block; border-radius: 7px; } .merk .label, .merk .muted { display: block; }
 .periode { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 8px 4px 14px; border: 0; border-radius: 10px; background: var(--track); color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
@@ -192,11 +201,11 @@ dialog.card { width: min(440px, calc((100vw - 32px) / var(--z, 1))); max-height:
 @keyframes f { from { opacity: 0; transform: translateY(6px); } } @keyframes fwd { from { opacity: 0; transform: translateX(22px); } } @keyframes bck { from { opacity: 0; transform: translateX(-22px); } } @keyframes pop { 0% { transform: scale(.8); } 55% { transform: scale(1.16); } }
 #app { overflow-x: clip; } .fade { animation: f .3s cubic-bezier(.2, .7, .2, 1); } .fwd > .fade { animation-name: fwd; } .bck > .fade { animation-name: bck; } .still > .fade { animation: none; }
 .sl-nxt { animation: fwd .28s cubic-bezier(.2, .8, .2, 1); } .sl-prv { animation: bck .28s cubic-bezier(.2, .8, .2, 1); } .ck.pop .icon { animation: pop .32s ease; }
-@media (prefers-reduced-motion: reduce) { .fade, .sl-nxt, .sl-prv, .ck.pop .icon { animation: none !important; } .icon.pijl { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .topbar, .topbar > * { transition: none; } .fade, .sl-nxt, .sl-prv, .ck.pop .icon { animation: none !important; } .icon.pijl { transition: none; } }
 
 /* Tablet en pc: eigen indeling */
 @media (min-width: 760px) {
-  .page { padding: 4px 24px 64px; } .topbar { padding-inline: 24px; } .topbar .back:not(.actie) { left: 24px; } .fade { gap: 20px; } .wks { margin: 0 -24px; padding-inline: 24px; }
+  .page { padding: 4px 24px 64px; } .topbar { padding-inline: 24px; } #terug .back { left: 24px; } .fade { gap: 20px; } .wks { margin: 0 -24px; padding-inline: 24px; }
   .tabs.floating { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tabs a { min-height: 56px; }
   .thuis { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } .thuis > .weekdeel { grid-column: 1 / -1; order: 0; } .stand { padding-top: 58px; } .vrij .stand { padding-top: 78px; }
   .tweeluik { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 20px; align-items: start; } .tweeluik > .dkop { grid-column: 1 / -1; } .tweeluik > .stack:first-of-type { position: sticky; top: 76px; }
