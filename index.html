@@ -20,6 +20,7 @@
 <header id="bar" class="topbar"></header>
 <nav id="nav" class="tabs floating" style="--count:3" aria-label="Menu"></nav>
 <main id="app" class="page wide"></main>
+<div id="rust" hidden></div>
 <div id="toast" role="status"></div>
 
 <script src="charts.js"></script>
@@ -126,11 +127,11 @@ const DEFAULT_PLAN={v:1,naam:"Bryan · Hybride",gebruiker:"Bryan",profiel:"Bryan
 /* TESTVERSIE: eigen opslag, zodat de echte trainingen niet veranderen. Bij de eerste keer openen wordt de echte opslag
    alleen gelezen en overgenomen. Na goedkeuring: const KEY="hybride.state.v1",BRON=KEY; */
 const KEY="cadence.nieuw.v1",BRON="hybride.state.v1";
-let S={start:"",done:{},plan:null,theme:"dark",size:0,log:{},names:{},flex:false,fx:{},mv:{}};
+let S={start:"",done:{},plan:null,theme:"dark",size:0,log:{},names:{},flex:false,fx:{},mv:{},wt:{},rt:2,rust:null};
 (function(){
   let q=null;
   try{q=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(BRON))}catch(e){}
-  if(q&&typeof q==="object"){S.start=q.start||"";S.done=(q.done&&typeof q.done==="object")?q.done:{};S.plan=q.plan||null;S.theme=["light","auto"].includes(q.theme)?q.theme:"dark";S.size=[1,2].includes(+q.size)?+q.size:0;S.log=(q.log&&typeof q.log==="object")?q.log:{};S.names=(q.names&&typeof q.names==="object")?q.names:{};S.flex=!!q.flex;S.fx=(q.fx&&typeof q.fx==="object")?q.fx:{};S.mv=(q.mv&&typeof q.mv==="object")?q.mv:{}}
+  if(q&&typeof q==="object"){S.start=q.start||"";S.done=(q.done&&typeof q.done==="object")?q.done:{};S.plan=q.plan||null;S.theme=["light","auto"].includes(q.theme)?q.theme:"dark";S.size=[1,2].includes(+q.size)?+q.size:0;S.log=(q.log&&typeof q.log==="object")?q.log:{};S.names=(q.names&&typeof q.names==="object")?q.names:{};S.flex=!!q.flex;S.fx=(q.fx&&typeof q.fx==="object")?q.fx:{};S.mv=(q.mv&&typeof q.mv==="object")?q.mv:{};S.wt=(q.wt&&typeof q.wt==="object")?q.wt:{};S.rt=[0,1].includes(q.rt)?q.rt:2;S.rust=q.rust&&q.rust.e?q.rust:null}
   // migratie: eerder handmatig gekozen blok/week omzetten naar een startdatum
   if(!S.start&&q&&q.blok&&((q.blok-1)*8+(q.week||1))>1){
     const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((q.blok-1)*8+(q.week||1)-1)*7);
@@ -310,6 +311,7 @@ function fxSet(id,i,d){const L=S.fx[dk(id)];if(L){L[i]=d;L.sort();save();render(
 function fxAdd(id,day){
   id=id||$("#fxs").value;const d=day||$("#fxd").value,k=dk(id);
   (S.fx[k]=S.fx[k]||[]).push(d);S.fx[k].sort();
+  if(d===iso(today0()))wtStop(id);
   lastTog=id;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
   fxClean();save();dlgClose();render();
 }
@@ -373,8 +375,9 @@ function toggleDone(id,ev){
     if(isDone(id)||weekKey()!==iso(monday(today0())))return fxForm(id);
     fxAdd(id,iso(today0()));toast("Gedaan vandaag","Andere dag",()=>{if(isDone(id))fxForm(id)});return;
   }
-  if(S.done[k])delete S.done[k];else{S.done[k]=1;lastTog=id;if(home)toast(byId(id).title+" gedaan","Ongedaan maken",()=>{delete S.done[k];save();render()});try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+  if(S.done[k])delete S.done[k];else{S.done[k]=1;wtStop(id);lastTog=id;if(home)toast(byId(id).title+" gedaan","Ongedaan maken",()=>{delete S.done[k];save();render()});try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
   const lim=new Date(today0());lim.setDate(lim.getDate()-400);const ls=iso(lim);
+  Object.keys(S.wt).forEach(k=>{if(k.slice(0,10)<ls)delete S.wt[k]});
   Object.keys(S.done).forEach(k=>{if(k.split("|")[0]<ls)delete S.done[k]});
   save();render();
 }
@@ -478,26 +481,9 @@ function ringen(){
   return `<section class="card week-stand"><div class="card-head"><h2 class="label">${viewOff?"Gekozen week":"Deze week"}</h2><span class="muted">${wc.dd} van ${wc.y} sessies${wc.extra?` · ${wc.extra} extra`:""}</span></div>
   <div class="dials">${K.length?r("Kracht",n(K),K.length,"var(--kracht)"):""}${C.length?r("Cardio",n(C),C.length,"var(--cardio)"):""}${r("Totaal",wc.dd,wc.y,"var(--good)")}</div></section>`;
 }
-function lgStepper(id,hid){
-  const b=(f,d,l)=>`<button class="button" aria-label="${l}" onclick="lgStep('${id}',${f},${d})">${d<0?"−":"+"}</button>`;
-  return `<div class="lgst" id="${id}t"${hid?" hidden":""}><span>${b(0,-1,"2,5 kg minder")}<span class="muted">kg</span>${b(0,1,"2,5 kg meer")}</span><span>${b(1,-1,"1 herhaling minder")}<span class="muted">reps</span>${b(1,1,"1 herhaling meer")}</span></div>`;
-}
-function lgMove(id){
-  const st=document.getElementById(id+"t"),b=document.getElementById(id+"b");if(!st||!b)return;
-  const r=[...b.querySelectorAll(".lgr")].find(x=>!x.querySelector(".lc").classList.contains("on"));
-  st.hidden=!r;if(r)r.after(st);
-}
-function lgStep(id,f,dir){
-  const st=document.getElementById(id+"t"),row=st&&st.previousElementSibling;if(!row||!row.matches(".lgr"))return;
-  const {key,name}=LG[id],i=[...row.parentNode.querySelectorAll(".lgr")].indexOf(row),h=lgHint(key,i),en=lgEntry(key,true);
-  while(en.s.length<=i)en.s.push(["","",0]);
-  const s=en.s[i]=en.s[i]||["","",0],v=(parseFloat(String(s[f]!==""?s[f]:h[f]).replace(",","."))||0)+dir*(f?1:2.5);
-  s[f]=String(Math.round(Math.max(f?1:0,v)*100)/100);row.querySelector(f?".lr":".lw").value=s[f].replace(".",",");
-  S.names[key]=name;save();lgHints(id);
-}
 function krachtStand(s){
   const q=setStand(s),toon=q.d||!isDone(s.id),[v,u]=durParts(s.dur);
-  return `<div class="strip2"><span><span class="label">${toon?"Sets gelogd":"Sets"}</span><span class="number">${toon?`${q.d} <small>van ${q.n}</small>`:q.n}</span></span>${v?`<span><span class="label">Duur</span>${num(v,u)}</span>`:""}</div>${toon?`<span class="progress" style="--value:${q.n?q.d/q.n*100:0}%;--color:${q.d>=q.n&&q.n?"var(--good)":"var(--c)"}"></span>`:""}`;
+  return `<div class="strip2"><span><span class="label">${toon?"Sets gelogd":"Sets"}</span><span class="number">${toon?`${q.d} <small>van ${q.n}</small>`:q.n}</span></span>${wtHtml(s)||(v?`<span><span class="label">Duur</span>${num(v,u)}</span>`:"")}</div>${toon?`<span class="progress" style="--value:${q.n?q.d/q.n*100:0}%;--color:${q.d>=q.n&&q.n?"var(--good)":"var(--c)"}"></span>`:""}${wtKan(s)&&!wtVind(s)?`<button class="button breed" onclick="wtStart('${s.id}');render()">Start training</button>`:""}`;
 }
 function weekSoort(n){const o=wkOverride;wkOverride=n;const c=ctx();wkOverride=o;return c}
 function trendTeken(el,ser,si){
@@ -516,11 +502,80 @@ function weekVolume(key){
   return `<section class="card"><div class="card-head"><h2 class="label">Volume per week</h2><span class="muted">kg × reps</span></div>${chart(el=>Charts.bars(el,{label:"Volume per week",guides:[top,top/2,0],items:W.map(x=>({name:x.name,to:x.v||null,value:x.v?Math.round(x.v):"",color:"var(--kracht)"}))}))}</section>`;
 }
 
+/* ================= RUSTTIMER EN TRAININGSTIJD =================
+   S.rust {e: eindtijd, t: duur in sec, n: oefening}; S.wt "dag|sessie" -> {s: start, l: laatste set, e: einde}.
+   Alles rekent met kloktijden, dus na vergrendelen of herladen klopt de stand nog. */
+const RUST={},rustGezien=new Set();
+let rustAc=null,rustWl=null,rustIv=0;
+function rustSec(t){const m=String(t||"").match(/(\d+(?:[.,]\d+)?)(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?\s*(min|sec|s\b|m\b)/i);return m?Math.round(parseFloat(m[1].replace(",","."))*(/^m/i.test(m[2])?60:1)):0}
+const klok=ms=>{const x=Math.max(0,Math.floor(ms/1000)),u=Math.floor(x/3600);return (u?u+":"+pad(Math.floor(x/60)%60):Math.floor(x/60))+":"+pad(x%60)};
+/* een set is af: tijd bijhouden en rust starten, één keer per set */
+function setKlaar(id,i){
+  const a=id+"|"+i,s=cur().v==="detail"?byId(cur().id):null;if(!s||rustGezien.has(a))return;
+  rustGezien.add(a);if(wtKan(s)){wtStart(s.id);S.wt[iso(today0())+"|"+s.id].l=Date.now()}
+  if(lgAllDone(s))rustStop();else if(S.rt)rustStart(id);
+  save();
+}
+function lgTyped(id,i){if(lgAuto.has(id+"|"+i))setKlaar(id,i)}
+function rustStart(id){
+  const [t,n]=RUST[id]||[];if(!t)return;
+  S.rust={e:Date.now()+t*1000,t,n};save();
+  if(S.rt===2)try{rustAc=rustAc||new (window.AudioContext||window.webkitAudioContext)();rustAc.resume();if(navigator.audioSession)navigator.audioSession.type="transient"}catch(e){}
+  rustWake();rustTik();
+}
+function rustWake(){try{if(!rustWl&&navigator.wakeLock&&S.rust&&!document.hidden)navigator.wakeLock.request("screen").then(w=>{if(!S.rust)return w.release();rustWl=w;w.addEventListener("release",()=>{rustWl=null})}).catch(()=>{})}catch(e){}}
+function rustStop(){S.rust=null;save();if(rustWl){rustWl.release().catch(()=>{});rustWl=null}rustTik()}
+function rustPlus(d){if(!S.rust)return;const n=Date.now();S.rust.e=Math.max(n,Math.max(S.rust.e,n)+d*1000);S.rust.t=Math.max(S.rust.t,Math.ceil((S.rust.e-n)/1000));if(d>0)S.rust.af=0;save();rustTik()}
+function rustPiep(){
+  try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+  if(S.rt===2&&rustAc)try{[0,.22,.44].forEach((t,i)=>{const o=rustAc.createOscillator(),g=rustAc.createGain(),b=rustAc.currentTime+t;o.frequency.value=i===2?1175:880;g.gain.setValueAtTime(.0001,b);g.gain.exponentialRampToValueAtTime(.35,b+.02);g.gain.exponentialRampToValueAtTime(.0001,b+.18);o.connect(g).connect(rustAc.destination);o.start(b);o.stop(b+.2)})}catch(e){}
+}
+function rustTik(){
+  const el=$("#rust"),r=S.rust,n=Date.now();
+  if(r&&n-r.e>6e4){S.rust=null;save();return rustStop()} // een minuut na het einde verdwijnt hij vanzelf
+  el.hidden=!r;document.body.classList.toggle("rustend",!!r);
+  if(r){
+    const op=n>=r.e;if(op&&!r.af){r.af=1;save();if(n-r.e<5000)rustPiep()}
+    if(!el.firstChild||el.dataset.n!==r.n){el.dataset.n=r.n;el.innerHTML=`<span class="progress"></span><div class="vul"><span class="label"></span><span class="muted">${esc(r.n)}</span></div><span class="number" role="timer"></span><button class="button" onclick="rustPlus(-15)" aria-label="15 seconden minder">−15</button><button class="button" onclick="rustPlus(15)" aria-label="15 seconden meer">+15</button><button class="tap" onclick="rustStop()" aria-label="Rust stoppen">${ic('<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>')}</button>`}
+    el.classList.toggle("op",op);el.querySelector(".label").textContent=op?"Klaar":"Rust";
+    el.querySelector(".number").textContent=op?"+"+klok(n-r.e):klok(r.e-n+999);
+    el.querySelector(".progress").style.cssText=`--value:${op?100:Math.max(0,(r.e-n)/10/r.t)}%;--color:${op?"var(--good)":"var(--kracht)"}`;
+  }
+  const w=$("#wtijd");if(w)w.textContent=klok(n-+w.dataset.s);
+  clearTimeout(rustIv);if(r||w)rustIv=setTimeout(rustTik,250);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){rustWake();rustTik()}});
+function setRt(v){S.rt=v;if(!v)rustStop();save();render()}
+/* trainingstijd: loopt vanaf Start training of de eerste set tot je de sessie als gedaan markeert */
+const wtKan=s=>isK(s)&&!isDone(s.id)&&wkOverride==null&&!viewOff;
+function wtVind(s){const D=wkDays();for(let i=6;i>=0;i--){const w=S.wt[D[i]+"|"+s.id];if(w)return w}return null}
+const wtLoopt=(s,w)=>wtKan(s)&&w===S.wt[iso(today0())+"|"+s.id]&&Date.now()-w.s<5*36e5;
+const wtMs=(s,w)=>wtLoopt(s,w)?Date.now()-w.s:Math.max(0,(w.e||w.l||w.s)-w.s);
+function wtStart(id){const k=iso(today0())+"|"+id;if(!S.wt[k])S.wt[k]={s:Date.now()};save()}
+/* te laat afgevinkt (meer dan een kwartier na de laatste set): dan telt de laatste set als einde */
+function wtStop(id){const w=S.wt[iso(today0())+"|"+id];if(w){const n=Date.now();w.e=w.l&&n-w.l>9e5?w.l:n}if(byId(id)&&isK(byId(id)))S.rust=null}
+function wtHtml(s){
+  const w=wtVind(s);if(!w)return "";const l=wtLoopt(s,w);
+  return `<button class="wtijd" onclick="wtForm('${s.id}')"><span class="label">Trainingstijd</span><span class="number"${l?` id="wtijd" data-s="${w.s}"`:""}>${klok(wtMs(s,w))}</span></button>`;
+}
+function wtForm(id){
+  const s=byId(id),w=wtVind(s),l=wtLoopt(s,w);
+  dlg(`<h3>Trainingstijd</h3><p>${l?"De tijd loopt tot je de sessie als gedaan markeert.":"Klopt de tijd niet? Pas hem hier aan."}</p><div class="velden"><div class="row"><label for="wtm">Minuten</label><input class="field" id="wtm" inputmode="numeric" value="${Math.round(wtMs(s,w)/6e4)}"></div></div>
+  <div class="controls"><button class="button stop" onclick="wtZet('${id}',-1)">Wissen</button><button class="button primary" onclick="wtZet('${id}',$('#wtm').value)">Opslaan</button></div>`);
+}
+function wtZet(id,v){
+  const s=byId(id),w=wtVind(s),m=parseInt(v);
+  if(m<0)Object.keys(S.wt).forEach(k=>{if(S.wt[k]===w)delete S.wt[k]});
+  else if(!(m>=0&&m<=600))return toast("Vul een aantal minuten in");
+  else if(wtLoopt(s,w))w.s=Date.now()-m*6e4;else w.e=w.s+m*6e4;
+  save();dlgClose();render();
+}
+
 /* ================= VIEWS ================= */
 function ck(id){return `<button class="ck ${isDone(id)?"on":""}${isDone(id)&&lastTog===id?" pop":""}" role="checkbox" aria-checked="${isDone(id)}" aria-label="Gedaan" onclick="toggleDone('${id}',event)">${ic(IC.ok)}</button>`}
 function durParts(d){const m=String(d||"").match(/^([\d–~,.\-]+)\s*(min|uur|km|u)?$/i);return m?[m[1],(m[2]||"")]:[String(d||""),""]}
 function sessCard(s){
-  const [v,u]=isK(s)?[String(exCount(s)),"oefeningen"]:durParts(s.dur);
+  const w=isK(s)&&isDone(s.id)&&wtVind(s),[v,u]=w&&wtMs(s,w)>=6e4?[String(Math.round(wtMs(s,w)/6e4)),"min"]:isK(s)?[String(exCount(s)),"oefeningen"]:durParts(s.dur);
   return `<div class="card sess ${isDone(s.id)?"isdone":""}" style="--c:${kleur(s)}" onclick="nav('detail','${s.id}')"><span class="soort">${sIc(s)}</span>
    <div class="vul"><span class="label">${esc(soort(s))}</span><h3>${esc(s.title)}</h3>${s.sub?`<span class="muted">${esc(s.sub)}</span>`:""}${!S.flex&&isMissed(s)?`<span class="label caution">Gemist</span>`:""}${!S.flex&&S.mv[dk(s.id)]&&effDay(s)!==s.day?`<span class="muted">Verplaatst · was ${esc(SHORT[s.day].toLowerCase())}</span>`:""}${S.flex&&fxList(s.id).length?`<span class="muted good">Gedaan ${fxList(s.id).map(fmtD).join(", ")}${fxList(s.id).length>1?" · "+(fxList(s.id).length-1)+" extra":""}</span>`:""}</div>
    ${v?`<span class="maat">${num(v)}${u?`<span class="muted">${esc(u)}</span>`:""}</span>`:""}${ck(s.id)}</div>`;
@@ -594,18 +649,16 @@ function lgSummary(id){
 }
 function lgPanel(id){
   const {key,n}=LG[id],en=lgEntry(key,false),pv=lgPrev(key),cnt=Math.max(n,en?en.s.length:0),f=v=>String(v).replace(".",",");
-  let act=-1;
   const rows=Array.from({length:cnt},(_,i)=>{
     const s=(en&&en.s[i])||["","",0],p=pv?(pv.s[i]||pv.s[pv.s.length-1]):null,pp=lgOk(p)?p:null,h=lgHint(key,i);
-    if(act<0&&!lgOk(s))act=i;
-    return `<div class="lgr"><span class="n">${num(i+1)}<span class="pv">${pp?esc(f(pp[0])||"–")+"×"+esc(pp[1]||"–"):"–"}</span></span><input class="lw field" inputmode="decimal" aria-label="Gewicht set ${i+1}" placeholder="${esc(f(h[0])||"kg")}" value="${esc(f(s[0]))}" onfocus="this.select()" oninput="lgIn('${id}',${i},0,this)" onchange="lgMove('${id}');lgCheck()"><input class="lr field" inputmode="numeric" aria-label="Reps set ${i+1}" placeholder="${esc(h[1]||"reps")}" value="${esc(s[1])}" onfocus="this.select()" oninput="lgIn('${id}',${i},1,this)" onchange="lgMove('${id}');lgCheck()"><button class="lc ${lgOk(s)?"on":""}" onclick="lgTick('${id}',${i},this);lgMove('${id}')" aria-label="Set ${i+1} afvinken">${ic(IC.ok)}</button></div>${act===i?lgStepper(id):""}`;
+    return `<div class="lgr"><span class="n">${num(i+1)}<span class="pv">${pp?esc(f(pp[0])||"–")+"×"+esc(pp[1]||"–"):"–"}</span></span><input class="lw field" inputmode="decimal" aria-label="Gewicht set ${i+1}" placeholder="${esc(f(h[0])||"kg")}" value="${esc(f(s[0]))}" onfocus="this.select()" oninput="lgIn('${id}',${i},0,this)" onchange="lgTyped('${id}',${i});lgCheck()"><input class="lr field" inputmode="numeric" aria-label="Reps set ${i+1}" placeholder="${esc(h[1]||"reps")}" value="${esc(s[1])}" onfocus="this.select()" oninput="lgIn('${id}',${i},1,this)" onchange="lgTyped('${id}',${i});lgCheck()"><button class="lc ${lgOk(s)?"on":""}" onclick="lgTick('${id}',${i},this)" aria-label="Set ${i+1} afvinken">${ic(IC.ok)}</button></div>`;
   }).join("");
-  return `<div class="lgh muted"><span>Vorig</span><span>kg</span><span>reps</span><span></span></div>${rows}${act<0?lgStepper(id,1):""}<button class="button quiet lgadd" onclick="lgAdd('${id}')">+ Set toevoegen</button>`;
+  return `<div class="lgh muted"><span>Vorig</span><span>kg</span><span>reps</span><span></span></div>${rows}<button class="button quiet lgadd" onclick="lgAdd('${id}')">+ Set toevoegen</button>`;
 }
 function lgRefresh(id){
   const el=document.getElementById(id+"s"),s=lgSummary(id);
   if(el){el.textContent=komma(s.t);el.className="muted lgs"+(s.ok?" good":"")+(s.dim?" dim":"");el.closest(".exw").classList.toggle("klaar",lgFull(id))}
-  const h=$("#kh"),x=cur().v==="detail"?byId(cur().id):null;if(h&&x)h.innerHTML=krachtStand(x);
+  const h=$("#kh"),x=cur().v==="detail"?byId(cur().id):null;if(h&&x){h.innerHTML=krachtStand(x);rustTik()}
 }
 function lgToggle(id){
   if(lgOpen.has(id))lgOpen.delete(id);else lgOpen.add(id);
@@ -635,7 +688,7 @@ function lgTick(id,i,btn){
   const row=btn.parentNode,wi=row.querySelector(".lw"),ri=row.querySelector(".lr");
   if(lgOk(s)){
     /* net automatisch afgevinkt tijdens het typen: de eerste tik bevestigt, pas de tweede zet hem uit */
-    if(lgAuto.delete(a))return lgCheck();
+    if(lgAuto.delete(a)){setKlaar(id,i);return lgCheck()}
     s[2]=0;
   }else{
     if(s[0]==="")s[0]=h[0];
@@ -645,7 +698,7 @@ function lgTick(id,i,btn){
     s[2]=1;try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}
   }
   btn.classList.toggle("on",!!s[2]);
-  S.names[key]=name;save();lgRefresh(id);lgHints(id);lgCheck();
+  S.names[key]=name;if(s[2])setKlaar(id,i);else rustGezien.delete(a);save();lgRefresh(id);lgHints(id);lgCheck();
 }
 /* alle sets van de sessie gelogd: vraag of de sessie klaar is */
 function lgAllDone(s){
@@ -666,7 +719,7 @@ function lgAdd(id){
 }
 function exportLog(){
   const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({cadenceLog:1,log:S.log,names:S.names},null,1)],{type:"application/json"}));
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({cadenceLog:1,log:S.log,names:S.names,tijden:S.wt},null,1)],{type:"application/json"}));
   a.download="cadence-logboek-"+iso(today0())+".json";document.body.appendChild(a);a.click();a.remove();
 }
 function importLog(inp){
@@ -682,6 +735,7 @@ function importLog(inp){
         a.sort((x,y)=>x.d<y.d?-1:1);
       });
       if(o.names&&typeof o.names==='object')Object.keys(o.names).forEach(k=>{if(typeof o.names[k]==='string')S.names[k]=o.names[k]});
+      if(o.tijden&&typeof o.tijden==='object')Object.keys(o.tijden).forEach(k=>{const w=o.tijden[k];if(w&&w.s>0)S.wt[k]=w});
       save();render();toast(n+" logs geladen");
     }catch(e){tell("Dit is geen geldig logboek.")}
   };
@@ -690,10 +744,10 @@ function importLog(inp){
 /* dichtgeklapt: oefening, sets en vorige keer. Uitleg en logboek staan achter een tik */
 function exRow(e){
   const plyo=isPlyo(e),key=lgKey(e),id=lgId(key),open=lgOpen.has(id),sr=e[3]+" × "+e[4];
-  if(!plyo)LG[id]={key,n:lgN(e),name:String(e[1])};
+  if(!plyo)LG[id]={key,n:lgN(e),name:String(e[1])};RUST[id]=[rustSec(e[6]),String(e[1])];
   const s=plyo?{t:"Bekijk uitleg",dim:1}:lgSummary(id);
   return `<div class="exw${open?" open":""}${!plyo&&lgFull(id)?" klaar":""}"><button class="row ex" aria-expanded="${open}" onclick="lgToggle('${id}')"><span class="badge">${num(e[0])}${ic(IC.ok)}</span><span class="vul"><span class="nm">${esc(e[1])}${e[8]?` <i class="tag">Aangepast</i>`:""}</span><span class="muted lgs${s.ok?" good":""}${s.dim?" dim":""}" id="${id}s">${esc(komma(s.t))}</span></span><span class="number sr${sr.length>12?" lang":""}">${esc(sr)}</span>${ic(IC.d,"pijl")}</button>
-  <div class="lg" id="${id}p" ${open?"":"hidden"}><div class="lgi"><b>${esc([e[5],e[6]?"Rust "+e[6]:""].filter(Boolean).join(" · "))}</b><span class="muted">${esc(e[2])}</span>${e[7]?`<p class="muted">${esc(e[7])}</p>`:""}</div>${plyo?"":`<div id="${id}b">${lgPanel(id)}</div>`}</div></div>`;
+  <div class="lg" id="${id}p" ${open?"":"hidden"}><div class="lgi"><b>${esc([e[5],e[6]?"Rust "+e[6]:""].filter(Boolean).join(" · "))}</b><span class="muted">${esc(e[2])}</span>${e[7]?`<p class="muted">${esc(e[7])}</p>`:""}${plyo&&rustSec(e[6])&&S.rt?`<button class="button rknop" onclick="rustStart('${id}')">Start rust</button>`:""}</div>${plyo?"":`<div id="${id}b">${lgPanel(id)}</div>`}</div></div>`;
 }
 function banHtml(s){return s.ban&&s.ban.length?`<section class="card ban"><h2 class="label">Deze periode</h2>${s.ban.map(x=>`<p>${esc(x)}</p>`).join("")}</section>`:""}
 const dayTxt=s=>DAYS[effDay(s)]+(effDay(s)!==s.day?" (was "+DAYS[s.day].toLowerCase()+")":"");
@@ -781,6 +835,7 @@ function viewInfo(){
   <button class="row" onclick="calDialog()"><span class="vul">Zet schema in agenda<span class="muted">Sessies als afspraken voor Apple Agenda, met herinnering</span></span>${ic(IC.n)}</button></section>
   <section class="card"><h2 class="label">Sessies inplannen</h2>${seg("Sessies inplannen",[[0,"Vaste dagen"],[1,"Flexibel"]],S.flex?1:0,"setFlex")}<p class="muted">${S.flex?"Flexibel: je doet de sessies van de week op de dag die jou uitkomt. Je ziet wat nog moet en wat klaar is. Doe je er meer dan gepland, dan staat dat erbij, bijvoorbeeld 3/2.":"Vaste dagen: elke sessie staat op een vaste dag van de week."}</p></section>
   <section class="card"><h2 class="label">Logboek</h2><p class="muted">${Object.keys(S.log).length} oefeningen gelogd · bewaar een back-up</p><div class="controls"><button class="button" onclick="exportLog()">Logboek exporteren</button><label class="button bestand">Logboek importeren<input type="file" accept=".json,application/json" onchange="importLog(this)"></label></div></section>
+  <section class="card"><h2 class="label">Rusttimer</h2>${seg("Rusttimer",[[0,"Uit"],[1,"Stil"],[2,"Met geluid"]],S.rt,"setRt")}<p class="muted">Start vanzelf als je een set afvinkt, met de rust uit je schema. Je scherm blijft tijdens de rust aan.</p></section>
   <section class="card"><h2 class="label">Weergave</h2><p class="muted">Thema</p>${seg("Thema",[["auto","Automatisch"],["light","Licht"],["dark","Donker"]],S.theme,"setTheme")}<p class="muted">Tekstgrootte</p>${seg("Tekstgrootte",[[0,"Normaal"],[1,"Groot"],[2,"Extra groot"]],S.size,"setSize")}</section>
   ${secs}</div></div>`;
 }
@@ -930,7 +985,7 @@ function importText(t){let o;try{o=JSON.parse(t)}catch(e){tell("Dit is geen geld
 function importFile(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importText(r.result);r.readAsText(f);inp.value=""}
 function resetStart(){ask("Startdatum wissen?","De periode wordt weer leeg tot je een nieuwe datum kiest.","Wissen",()=>{S.start="";save();render();toast("Startdatum gewist")},1)}
 function resetDone(){ask("Alle afvinkingen wissen?","Alle gedane sessies worden weer leeg.","Wissen",()=>{S.done={};S.fx={};S.mv={};save();render();toast("Afvinkingen gewist")},1)}
-function resetLog(){ask("Het hele logboek wissen?","Al je gelogde sets en je progressie verdwijnen. Dit kan niet ongedaan worden gemaakt.","Wissen",()=>{S.log={};S.names={};save();render();toast("Logboek gewist")},1)}
+function resetLog(){ask("Het hele logboek wissen?","Al je gelogde sets en je progressie verdwijnen. Dit kan niet ongedaan worden gemaakt.","Wissen",()=>{S.log={};S.names={};S.wt={};save();render();toast("Logboek gewist")},1)}
 function resetPlan(){ask("Standaard schema herstellen?","Je geladen schema wordt vervangen door het standaard schema.","Herstellen",()=>{S.plan=null;save();render();toast("Standaard schema hersteld")},1)}
 /* ================= PROGRESSIE ================= */
 let progKey=null,progSelI=null;
@@ -1035,11 +1090,11 @@ function render(mode){
   chq=[];$("#bar").innerHTML=viewBar();
   $("#nav").innerHTML=TABS.map((x,i)=>`<a href="#"${i===3?' class="solo"':""}${t===x[0]?' aria-current="page"':""} aria-label="${x[1]}" onclick="nav('${x[0]}');return false">${ic(IC[x[0]])}${x[1]}</a>`).join("");
   $("#app").innerHTML=({home:viewHome,info:viewInfo,progressie:viewProgressie,volledig:viewVolledig,detail:()=>viewDetail(c.id),periode:viewPeriode,schema:viewSchema})[c.v]();
-  $("#app").className="page wide "+(mode==="fwd"||mode==="bck"?mode:mode==="tab"?"":"still");chq.forEach(([el,fn])=>{if($(el))fn(el)});
+  $("#app").className="page wide "+(mode==="fwd"||mode==="bck"?mode:mode==="tab"?"":"still");chq.forEach(([el,fn])=>{if($(el))fn(el)});rustTik();
   lastTog=null;wkAni=null;
   if(c.v==="volledig"){const s=$(".wks"),el=s&&s.querySelector(".on");if(el)s.scrollLeft=el.offsetLeft-s.clientWidth/2+el.offsetWidth/2}
 }
-applyPrefs();render("tab");
+applyPrefs();render("tab");rustTik();
 /* Escape gaat op pc terug; een open venster sluit eerst */
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.getElementById("dlg")&&stack.length>1&&!e.target.closest("input,textarea,select"))back()});
 /* veeggebaren: terug (vanaf de linkerrand) en dag wisselen op het overzicht */

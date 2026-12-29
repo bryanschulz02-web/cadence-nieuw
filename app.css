@@ -27,6 +27,7 @@
 .chart .grid, .chart .marker, .chart > path[stroke="#FFFFFF"] { stroke: var(--text); }
 .chart .dot { fill: var(--text); }
 .tabs { border-top-color: var(--line); }
+@media (max-width: 759px) { .tabs.floating .solo { line-height: 0; } } /* anders duwt de verborgen tekst het icoon omhoog */
 
 /* Basis */
 * { -webkit-tap-highlight-color: transparent; }
@@ -124,16 +125,25 @@ details.blk[open] > summary .pijl, .open > .row .pijl { transform: rotate(180deg
 .lgs.dim { color: var(--text); }
 .lg { padding: 2px 0 16px; } .lgi { display: grid; gap: 2px; margin-bottom: 14px; } .lgi b { font-weight: 600; } .lgi p { margin-top: 4px !important; }
 .lgh, .lgr { display: grid; grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr) 52px; gap: 8px; align-items: center; }
-.lgh { margin-bottom: 6px; } .lgh span:nth-child(n+2) { text-align: center; } .lgr + .lgr, .lgst + .lgr { margin-top: 8px; }
+.lgh { margin-bottom: 6px; } .lgh span:nth-child(n+2) { text-align: center; } .lgr + .lgr { margin-top: 8px; }
 .lgr .n { display: grid; } .lgr .n .number { line-height: 20px; } .lgr .pv { font: 700 11px/14px var(--font-numbers); color: var(--muted); white-space: nowrap; }
 .lgr .field { min-height: 52px; padding: 0 4px; font: 700 22px/1 var(--font-numbers); text-align: center; -webkit-appearance: none; appearance: none; }
 .lgr .field::placeholder { color: var(--muted); opacity: .75; }
 .lc { width: 52px; height: 52px; border-radius: 10px; background: var(--track); color: var(--muted); } .lc .icon { width: 26px; height: 26px; stroke-width: 2.4; }
 .lc.on { background: var(--good); color: var(--bg); }
 .lgr:has(.lc.on) .field { border-color: var(--good); }
-.lgst { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 14px; } .lgst > span { display: flex; align-items: center; justify-content: space-between; border-radius: 10px; background: var(--line); }
-.lgst .button { flex: 1 1 48px; min-width: 0; padding: 0; background: none; font: 700 24px/1 var(--font-numbers); } .lgst .button:active { background: var(--track); }
 .lgadd { min-height: 48px; padding: 0 !important; margin-bottom: -10px; color: var(--text) !important; }
+
+/* Rusttimer: zweeft boven het menu, zodat je kunt blijven loggen. Trainingstijd staat in de kop */
+#rust { position: fixed; z-index: 5; left: 16px; right: 16px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); display: flex; align-items: center; gap: 6px; max-width: 460px; min-height: 64px; margin: 0 auto; padding: 8px 4px 8px 16px; border-radius: 14px; background: var(--venster); box-shadow: inset 0 0 0 1px var(--track); overflow: hidden; }
+#rust.op { box-shadow: inset 0 0 0 2px var(--good); } #rust.op .label, #rust.op .number { color: var(--good); }
+#rust.op .button:first-of-type { display: none; }
+#rust > .progress { position: absolute; inset: 0 0 auto; border-radius: 0; } #rust .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rust .number { font-size: 28px; line-height: 32px; font-variant-numeric: tabular-nums; margin-right: 4px; } #rust .button { min-width: 48px; padding: 0 6px; font: 700 15px/1 var(--font-numbers); } #rust .tap { width: 40px; height: 48px; color: var(--muted); }
+.rustend .page { padding-bottom: calc(env(safe-area-inset-bottom) + 196px); }
+.wtijd { display: grid; gap: 6px; justify-items: end; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .stand1 .wtijd .number { font-size: 36px; line-height: 44px; font-variant-numeric: tabular-nums; }
+.lgi .rknop { justify-self: start; margin-top: 8px; }
+@media (min-width: 760px) { #rust { bottom: 24px; } .rustend .page { padding-bottom: 120px; } }
 
 /* Cardiosessie en losse rijen met uitleg */
 .cijfers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .cijfers .card { display: grid; gap: 8px; align-content: space-between; } .cijfers .label { color: var(--muted); } .cijfers .number { font-size: 20px; line-height: 24px; } .cijfers .breed { grid-column: 1 / -1; }

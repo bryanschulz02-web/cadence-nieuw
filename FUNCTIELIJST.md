@@ -50,7 +50,7 @@ Gemaakt vóór de ombouw, uit de code van v24. De laatste kolom is na de ombouw 
 | 27 | Oefening: nummer, naam, sets × reps, Aangepast, intensiteit, rust, type, uitleg | ✓ |
 | 28 | Samenvatting: vandaag x van y, vorige keer, of tik om te loggen | ✓ |
 | 29 | Oefening open/dicht, meerdere tegelijk | ✓ |
-| 30 | Sets loggen: kg en reps, komma toegestaan, vorige waarde per set, voorstel als hint | ✓ Vorige waarde staat onder het setnummer; plus en min erbij |
+| 30 | Sets loggen: kg en reps, komma toegestaan, vorige waarde per set, voorstel als hint | ✓ Vorige waarde staat onder het setnummer |
 | 31 | Reps invullen vinkt de set af; leeg gewicht wordt overgenomen | ✓ |
 | 32 | Eén tik op het vinkje neemt het voorstel over; nog een tik zet uit; melding zonder reps | ✓ |
 | 33 | Set toevoegen | ✓ |
@@ -103,7 +103,8 @@ Gemaakt vóór de ombouw, uit de code van v24. De laatste kolom is na de ombouw 
 - Niet getest: een echte telefoon, de deelknop van iOS en de importstap in Apple Agenda.
 
 ## Nieuw door de stijlgids
-- Plus- en minknoppen bij de eerstvolgende set (2,5 kg en 1 herhaling). Ze vullen alleen de velden in; het vinkje telt pas.
 - Gelogde sets van de sessie bovenaan een krachttraining.
 - Volume per week (kg × reps) bij Progressie.
 - Escape gaat op pc terug of sluit een venster.
+- Rusttimer (29 december): start bij een afgevinkte set met de rust uit het schema; -15/+15 seconden, stoppen, geluid en scherm aan. Bij Info uit of stil te zetten. Bij plyo een losse knop.
+- Trainingstijd (29 december): loopt vanaf Start training of de eerste set tot de sessie gedaan is; aan te passen door erop te tikken. Gaat als extra veld `tijden` mee in de logboek-export; oude versies negeren dat.
