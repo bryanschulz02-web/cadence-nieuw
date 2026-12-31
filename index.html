@@ -1332,9 +1332,11 @@ function speel(lagen,van,naar,o){
 const maak=(cls,...k)=>{const d=document.createElement("div");d.className=cls;d.append(...k.filter(Boolean));return d};
 function kaal(n){[n,...n.querySelectorAll("[id],[onclick],.druk")].forEach(e=>{e.removeAttribute("id");e.removeAttribute("onclick");e.classList.remove("druk")});return n}
 function toneel(boven,...kids){const t=maak("toneel"+(boven?" boven":""),...kids);t.inert=true;t.setAttribute("aria-hidden","true");document.body.append(t);return t}
+/* hoeveel een maat uit getBoundingClientRect groter is dan een px in de stijl: gemeten, want browsers rekenen verschillend met tekstgrootte */
+function maatf(){const d=maak("");d.style.cssText="position:fixed;left:0;top:0;width:100px;height:1px;visibility:hidden";document.body.append(d);const f=d.getBoundingClientRect().width/100;d.remove();return f||1}
 /* stilstaand beeld van het scherm zoals het nu staat */
 function schermBeeld(){
-  const a=$("#app"),b=$("#bar"),dicht=document.documentElement.classList.contains("ingeklapt"),kn=$("#terug").firstChild,y=a.getBoundingClientRect().top/zm();
+  const a=$("#app"),b=$("#bar"),dicht=document.documentElement.classList.contains("ingeklapt"),kn=$("#terug").firstChild,y=a.getBoundingClientRect().top/maatf();
   a.querySelectorAll("input,select").forEach(e=>{if(e.tagName==="INPUT")e.setAttribute("value",e.value)});
   const p=kaal(a.cloneNode(true)),bar=kaal(b.cloneNode(true));p.style.top=y+"px";if(dicht)bar.style.visibility="hidden";
   return maak("scherm",p,bar,kn&&maak("terugbeeld",kaal(kn.cloneNode(true))));
@@ -1344,7 +1346,11 @@ const X=p=>({transform:`translate3d(${p}%,0,0)`});
 function erin(onder){
   const w=maak("waas"),t=toneel(0,onder,w),a=$("#app"),b=$("#bar"),k=$("#terug");
   const L=[[a,p=>X(100*(1-p))],[b,p=>X(100*(1-p))],[k,p=>({opacity:klem(p*2-1)})],[onder,p=>X(-28*p)],[w,p=>({opacity:.4*klem(p)})]];
-  a.classList.add("laag");zetLaag(L,0);speel(L,0,1,{klaar:()=>{a.classList.remove("laag");t.remove()}});
+  const klaar=()=>{a.classList.remove("laag");t.remove()};
+  a.classList.add("laag");zetLaag(L,0);
+  /* eerst het nieuwe scherm laten tekenen, dan pas bewegen: anders hapert de start op een telefoon */
+  let af=false;const taak={stop(){if(af)return;af=true;if(beweegt===taak)beweegt=null;klaar();L.forEach(([e])=>{e.style.transform=e.style.opacity=""});document.documentElement.classList.remove("beweegt")}};beweegt=taak;
+  setTimeout(()=>setTimeout(()=>{if(af)return;af=true;speel(L,0,1,{klaar})},0),0);
 }
 /* terug: het oude scherm ligt als beeld bovenop, het vorige staat er al onder */
 function eruit(boven){
@@ -1353,7 +1359,7 @@ function eruit(boven){
 }
 /* dag of week: oude delen schuiven weg, nieuwe erin, en wat eronder staat schuift mee */
 function glijd(delen,stap,doen){
-  const T=$(".thuis");if(!T)return null;const z=zm(),o=T.getBoundingClientRect(),st=$(".stand"),y0=st?st.getBoundingClientRect().top:0;
+  const T=$(".thuis");if(!T)return null;const z=maatf(),o=T.getBoundingClientRect(),st=$(".stand"),y0=st?st.getBoundingClientRect().top:0;
   const oud=delen.map(q=>{const e=$(q);if(!e)return null;const b=e.getBoundingClientRect(),k=kaal(e.cloneNode(true));k.inert=true;Object.assign(k.style,{position:"absolute",left:(b.left-o.left)/z+"px",top:(b.top-o.top)/z+"px",width:b.width/z+"px",margin:0});return k});
   if(doen()===false)return null;
   const N=$(".thuis"),s2=$(".stand");if(!N)return null;N.classList.add("glijdt");const L=[];

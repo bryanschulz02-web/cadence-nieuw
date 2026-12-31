@@ -1,6 +1,6 @@
 /* Opent altijd meteen vanaf het toestel en kijkt op de achtergrond of er iets nieuws is. iOS gooit web-apps vaak uit het
    geheugen; zo hoef je tussen twee sets niet op internet te wachten. Op dit webadres draaien meer apps: ruim alleen eigen kopieën op. */
-const CACHE="cadence-nieuw-5";
+const CACHE="cadence-nieuw-6";
 const CODE=["index.html","style.css","app.css","charts.js","manifest.json","logo.png"];
 /* de lijst met oefeningen staat klaar voor gebruik zonder internet; de 3D-speler en 3D-bestanden komen nooit in deze kopie */
 const FILES=["./",...CODE,"fonts/ProximaNova-Semibold.ttf","fonts/ProximaNova-Bold.ttf","fonts/DINPro-Bold.otf","icon-192.png","icon-512.png","icon-180.png","oefeningen.json?v=1"];
