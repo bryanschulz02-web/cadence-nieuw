@@ -128,11 +128,11 @@ const DEFAULT_PLAN={v:1,naam:"Bryan · Hybride",gebruiker:"Bryan",profiel:"Bryan
 /* TESTVERSIE: eigen opslag, zodat de echte trainingen niet veranderen. Bij de eerste keer openen wordt de echte opslag
    alleen gelezen en overgenomen. Na goedkeuring: const KEY="hybride.state.v1",BRON=KEY; */
 const KEY="cadence.nieuw.v1",BRON="hybride.state.v1";
-let S={start:"",done:{},plan:null,theme:"dark",size:0,log:{},names:{},flex:false,fx:{},mv:{},wt:{},rt:2,rust:null,kz:{}};
+let S={start:"",done:{},plan:null,theme:"dark",size:0,log:{},names:{},flex:false,fx:{},mv:{},wt:{},rt:2,rust:null,kz:{},vd:{},va:{}};
 (function(){
   let q=null;
   try{q=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(BRON))}catch(e){}
-  if(q&&typeof q==="object"){S.start=q.start||"";S.done=(q.done&&typeof q.done==="object")?q.done:{};S.plan=q.plan||null;S.theme=["light","auto"].includes(q.theme)?q.theme:"dark";S.size=[1,2].includes(+q.size)?+q.size:0;S.log=(q.log&&typeof q.log==="object")?q.log:{};S.names=(q.names&&typeof q.names==="object")?q.names:{};S.flex=!!q.flex;S.fx=(q.fx&&typeof q.fx==="object")?q.fx:{};S.mv=(q.mv&&typeof q.mv==="object")?q.mv:{};S.wt=(q.wt&&typeof q.wt==="object")?q.wt:{};S.kz=(q.kz&&typeof q.kz==="object")?q.kz:{};S.rt=[0,1].includes(q.rt)?q.rt:2;S.rust=q.rust&&q.rust.e?q.rust:null}
+  if(q&&typeof q==="object"){S.start=q.start||"";S.done=(q.done&&typeof q.done==="object")?q.done:{};S.plan=q.plan||null;S.theme=["light","auto"].includes(q.theme)?q.theme:"dark";S.size=[1,2].includes(+q.size)?+q.size:0;S.log=(q.log&&typeof q.log==="object")?q.log:{};S.names=(q.names&&typeof q.names==="object")?q.names:{};S.flex=!!q.flex;S.fx=(q.fx&&typeof q.fx==="object")?q.fx:{};S.mv=(q.mv&&typeof q.mv==="object")?q.mv:{};S.wt=(q.wt&&typeof q.wt==="object")?q.wt:{};S.kz=(q.kz&&typeof q.kz==="object")?q.kz:{};S.vd=(q.vd&&typeof q.vd==="object")?q.vd:{};S.va=(q.va&&typeof q.va==="object")?q.va:{};S.rt=[0,1].includes(q.rt)?q.rt:2;S.rust=q.rust&&q.rust.e?q.rust:null}
   // migratie: eerder handmatig gekozen blok/week omzetten naar een startdatum
   if(!S.start&&q&&q.blok&&((q.blok-1)*8+(q.week||1))>1){
     const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((q.blok-1)*8+(q.week||1)-1)*7);
@@ -255,14 +255,14 @@ function krachtMod(s,c){
   const mod=e=>{
     e=e.slice();
     const plyo=e[2].startsWith("Plyo"),base=parseInt(e[3]);
-    if(c.blok===2&&s.id==="k-lo"&&e[0]==="2"){e[1]="Single-Leg Hop (horizontaal)";e[2]="Plyometrie (intensief)";e[4]="3 per been";e[7]="Maximale afzet, volledige reset. Stop zodra de afzetsnelheid daalt.";e[8]=1}
-    if(c.blok===2&&s.id==="k-lo"&&e[0]==="3"){e[1]="Depth Drop";e[2]="Plyometrie (intensief)";e[4]="3";e[7]="Zacht landen, direct maximaal afzetten. Stop zodra de afzetsnelheid daalt.";e[8]=1}
+    if(c.blok===2&&s.id==="k-lo"&&e[0]==="2"){e[1]="Single-Leg Hop (horizontaal)";e[8]="";e[2]="Plyometrie (intensief)";e[4]="3 per been";e[7]="Maximale afzet, volledige reset. Stop zodra de afzetsnelheid daalt.";e[9]=1}
+    if(c.blok===2&&s.id==="k-lo"&&e[0]==="3"){e[1]="Depth Drop";e[8]="";e[2]="Plyometrie (intensief)";e[4]="3";e[7]="Zacht landen, direct maximaal afzetten. Stop zodra de afzetsnelheid daalt.";e[9]=1}
     if(c.blok===3&&!c.deload){
-      if(e[2].startsWith("Primair")||e[2].startsWith("Max")){e[3]="2";e[5]="RIR 2–3";e[8]=1}
-      else if(plyo&&base>2){e[3]=String(base-1);e[8]=1}
+      if(e[2].startsWith("Primair")||e[2].startsWith("Max")){e[3]="2";e[5]="RIR 2–3";e[9]=1}
+      else if(plyo&&base>2){e[3]=String(base-1);e[9]=1}
     }
     if(c.deload){
-      if(plyo){if(e[0]!=="1")return null;e[3]="2";e[5]="Licht";e[7]="Alleen als warming-up. De overige sprongen vervallen in deload.";e[8]=1}
+      if(plyo){if(e[0]!=="1")return null;e[3]="2";e[5]="Licht";e[7]="Alleen als warming-up. De overige sprongen vervallen in deload.";e[9]=1}
       else{e[3]=String(Math.max(1,Math.ceil(base/2)));e[5]="RIR 3"}
     }
     return e;
@@ -283,6 +283,7 @@ function refresh(){
   const p=PLAN(),c=ctx();
   CARDIO=JSON.parse(JSON.stringify(p.cardio));KRACHT=JSON.parse(JSON.stringify(p.kracht));
   if(adaptOn()){CARDIO.forEach(s=>cardioMod(s,c));KRACHT.forEach(s=>krachtMod(s,c))}
+  KRACHT.forEach(vvPas);
   ALL=keuzes([...CARDIO,...KRACHT]);
   WEEK=voorStart()?DAYS.map(()=>[]):DAYS.map((_,i)=>ALL.filter(s=>s.day===i).sort((a,b)=>(a.when==="Ochtend"?0:1)-(b.when==="Ochtend"?0:1)));
 }
@@ -669,6 +670,122 @@ function gzKaart(){
 document.addEventListener("visibilitychange",()=>{if(document.hidden)gzStuur(true);else gzStraks()});
 addEventListener("pagehide",()=>gzStuur(true));
 
+/* ================= OEFENINGEN: UITVOERING EN VERVANGEN =================
+   oefeningen.json: spieren, 684 oefeningen als [id, naam, [[spier, aandeel], ...]] en "eigen": naam uit het schema -> id.
+   Komt pas binnen bij het openklappen van een oefening. De 3D-speler (map speler) pas bij "Bekijk uitvoering". */
+let OEF_BASIS="https://bryanschulz02-web.github.io/talktofit-3d-exercises/data"; // eigen kopie van het 3D-project
+const OEFE={};let OEF=null,oefBezig=null;
+const oefN=t=>String(t).toLowerCase().replace(/[-‐‑–—\s]+/g," ").trim();
+function oefLaad(){
+  if(OEF)return Promise.resolve(OEF);
+  return oefBezig=oefBezig||fetch("oefeningen.json?v=1").then(r=>{if(!r.ok)throw Error();return r.json()}).then(j=>{
+    const id={},naam={},eigen={};j.oefeningen.forEach(o=>{id[o[0]]=o;naam[oefN(o[1])]=o});Object.keys(j.eigen).forEach(k=>{eigen[oefN(k)]=j.eigen[k]});
+    return OEF={spieren:j.spieren,lijst:j.oefeningen,id,naam,eigen};
+  }).finally(()=>{oefBezig=null});
+}
+/* zekere match of niets: id uit het schema, eigen lijst, of precies dezelfde naam */
+const oefVan=(naam,id)=>!OEF?null:(id&&OEF.id[id])||OEF.id[OEF.eigen[oefN(naam)]]||OEF.naam[oefN(naam)]||null;
+const vvKan=()=>{const s=cur().v==="detail"?byId(cur().id):null;return !!s&&wkOverride==null&&!viewOff&&!isDone(s.id)};
+function oefKnoppen(id){
+  const e=OEFE[id];if(!e)return "";
+  return (oefVan(e[1],e[8])?`<button class="button" onclick="uitvOpen('${id}')">Bekijk uitvoering</button>`:"")+(!isPlyo(e)&&vvKan()?`<button class="button" onclick="vvOpen('${id}')">Vervang</button>`:"");
+}
+function oefToon(){document.querySelectorAll(".oefk").forEach(k=>{k.innerHTML=oefKnoppen(k.id.slice(0,-1))})}
+/* stond er na herladen al een oefening open, dan laden we pas bij de eerste aanraking */
+document.addEventListener("pointerdown",()=>{if(!OEF&&document.querySelector(".exw.open"))oefLaad().then(oefToon,()=>{})},{passive:true});
+
+/* ---------- vervangen ----------
+   S.vd "week|sessie|oefening" -> {n,i} voor één keer; S.va "sessie|oefening" -> [{n,i,d,t}] voortaan, van week d tot week t.
+   Het schema zelf verandert niet. Logs gaan onder de nieuwe naam. */
+const vvSl=(sid,naam)=>sid+"|"+lgKey([0,naam]);
+function vvZoek(sid,naam){
+  const w=S.vd[weekKey()+"|"+vvSl(sid,naam)];if(w)return w;
+  const k=weekKey();return (S.va[vvSl(sid,naam)]||[]).find(q=>q.d<=k&&(!q.t||k<q.t))||null;
+}
+function vvPas(s){
+  const een=e=>{if(isPlyo(e))return e;const v=vvZoek(s.id,e[1]);if(!v||!v.n)return e;const r=e.slice();r[1]=v.n;r[7]="";r[8]=v.i||"";r.o=e[1];return r};
+  (s.blocks||[]).forEach(b=>{b.ex=(b.ex||[]).map(e=>e.ss?Object.assign({},e,{ss:e.ss.map(een)}):een(e))});
+}
+/* gelijkenis: per spier het kleinste aandeel, gedeeld door het grootste totaal */
+function vvGelijk(a,b){
+  const B=new Map(b[2]),som=o=>o[2].reduce((t,q)=>t+q[1],0);
+  return a[2].reduce((t,q)=>t+Math.min(q[1],B.get(q[0])||0),0)/(Math.max(som(a),som(b))||1);
+}
+let VV=null;
+const vvSpier=o=>o[2].slice(0,3).map(q=>OEF.spieren[q[0]]).join(", ");
+const vvRij=(o,extra)=>`<button class="row" onclick="vvKies('${o[0]}')"><span class="vul">${esc(o[1])}<span class="muted">${esc(vvSpier(o))}</span></span>${extra||ic(IC.n)}</button>`;
+async function vvOpen(id){
+  const e=OEFE[id],s=byId(cur().id);if(!e||!s)return;
+  try{await oefLaad()}catch(x){return toast("De oefeningen laden lukt nu niet. Probeer het met internet.")}
+  const oud=e.o||e[1],bron=(PLAN().kracht.find(x=>x.id===s.id)||{blocks:[]}),plan=allEx(bron).find(x=>lgKey(x)===lgKey([0,oud])),van=oefVan(oud,plan&&plan[8]);
+  const bezet=new Set(allEx(s).map(lgKey));allEx(s).forEach(x=>{if(x.o)bezet.add(lgKey([0,x.o]))});
+  VV={sid:s.id,oud,van,nu:e.o?e[1]:"",vrij:o=>!bezet.has(lgKey([0,o[1]]))&&!(van&&o[0]===van[0])};vvLijst();
+}
+function vvLijst(){
+  const {van,oud,nu,vrij}=VV,top=van?OEF.lijst.filter(vrij).map(o=>[o,vvGelijk(van,o)]).sort((a,b)=>b[1]-a[1]).slice(0,8):[];
+  dlg(`<div class="vvkop"><h3>Vervang ${esc(oud)}</h3><button class="button" onclick="dlgClose()">Sluiten</button></div>
+  ${nu?`<button class="button breed" style="margin:10px 0 0" onclick="vvTerug()">Terug naar ${esc(oud)}</button>`:""}
+  ${top.length?`<h4 class="label">Meest gelijke spieren</h4><div class="velden">${top.map(([o,p])=>vvRij(o,`<span class="number">${Math.round(p*100)}<small>%</small></span>`)).join("")}</div>`:`<p style="margin-top:10px">Van deze oefening zijn de spieren niet bekend. Zoek zelf een vervanger.</p>`}
+  <h4 class="label">Zoek in alle ${OEF.lijst.length}</h4><div class="vvzoek"><input class="field" id="vvq" type="search" autocomplete="off" placeholder="Engelse naam" aria-label="Zoek op naam" oninput="vvZoekToon()"><select class="field" id="vvs" aria-label="Filter op spier" onchange="vvZoekToon()"><option value="">Alle spieren</option>${OEF.spieren.map((n,i)=>[n,i]).sort((a,b)=>a[0].localeCompare(b[0],"nl")).map(([n,i])=>`<option value="${i}">${esc(n)}</option>`).join("")}</select></div>
+  <div class="velden" id="vvr"></div>`);
+  vvZoekToon();
+}
+function vvZoekToon(){
+  const w=oefN($("#vvq").value).split(" ").filter(Boolean),sp=$("#vvs").value,el=$("#vvr");
+  if(!w.length&&sp===""){el.innerHTML='<p class="muted">Typ een naam of kies een spier.</p>';return}
+  const deel=o=>(o[2].find(q=>q[0]===+sp)||[0,0])[1];
+  let l=OEF.lijst.filter(o=>VV.vrij(o)&&w.every(x=>oefN(o[1]).includes(x))&&(sp===""||deel(o)));
+  if(sp!=="")l=l.sort((a,b)=>deel(b)-deel(a));
+  el.innerHTML=l.length?l.slice(0,40).map(o=>vvRij(o)).join("")+(l.length>40?`<p class="muted">Nog ${l.length-40} meer. Typ iets erbij om verder te zoeken.</p>`:""):'<p class="muted">Niets gevonden.</p>';
+}
+function vvKies(oid){
+  const o=OEF.id[oid];if(!o||!VV)return;
+  dlg(`<h3>${esc(o[1])}</h3><p>Vervangt ${esc(VV.oud)}. Sets, herhalingen en rust blijven gelijk.</p><p class="muted">${o[2].map(q=>esc(OEF.spieren[q[0]])).join(", ")}</p>
+  <div class="stapel"><button class="button primary" onclick="vvZet('${oid}',0)">Alleen vandaag</button><button class="button" onclick="vvZet('${oid}',1)">Voortaan</button><button class="button" onclick="uitvToon('${oid}')">Bekijk uitvoering</button><button class="button quiet" onclick="vvLijst()">Terug</button></div>`);
+}
+function vvStop(sl){ // "voortaan" eindigt deze week; wat in eerdere weken gold, blijft daar staan
+  const k=weekKey(),l=(S.va[sl]||[]).map(q=>q.t?q:Object.assign({},q,{t:k})).filter(q=>q.d<q.t);if(l.length)S.va[sl]=l;else delete S.va[sl];
+}
+function vvDoe(fn,msg){
+  const vd=JSON.stringify(S.vd),va=JSON.stringify(S.va);fn();
+  const g=iso(new Date(Date.now()-400*864e5));Object.keys(S.vd).forEach(k=>{if(k.slice(0,10)<g)delete S.vd[k]});
+  save();dlgClose();render();toast(msg,"Ongedaan maken",()=>{S.vd=JSON.parse(vd);S.va=JSON.parse(va);save();render()});
+}
+function vvZet(oid,altijd){
+  const o=OEF.id[oid],sl=vvSl(VV.sid,VV.oud),w=weekKey()+"|"+sl,v={n:o[1],i:o[0]};
+  vvDoe(()=>{if(altijd){delete S.vd[w];vvStop(sl);(S.va[sl]=S.va[sl]||[]).push(Object.assign({d:weekKey()},v))}else S.vd[w]=v;lgOpen.add(lgId(lgKey([0,o[1]])))},altijd?"Voortaan vervangen":"Vandaag vervangen");
+}
+function vvTerug(){
+  const sl=vvSl(VV.sid,VV.oud),w=weekKey()+"|"+sl;
+  vvDoe(()=>{delete S.vd[w];vvStop(sl);lgOpen.add(lgId(lgKey([0,VV.oud])))},"Teruggezet");
+}
+
+/* ---------- uitvoering bekijken ---------- */
+let UITV=null;
+function uitvOpen(id){const e=OEFE[id],o=e&&oefVan(e[1],e[8]);if(o)uitvToon(o[0],e[1])}
+async function uitvToon(oid,naam){
+  const o=OEF&&OEF.id[oid];if(!o)return;
+  if(navigator.onLine===false)return toast("Voor de uitvoering heb je internet nodig");
+  uitvSluit();const d=document.createElement("dialog"),z={d,p:null,weg:false};UITV=z;d.className="card uitv";
+  d.innerHTML=`<div class="vvkop"><div class="vul"><h3>${esc(naam||o[1])}</h3>${naam&&oefN(naam)!==oefN(o[1])?`<span class="muted">${esc(o[1])}</span>`:""}</div><button class="button primary" onclick="uitvSluit()">Sluiten</button></div>
+  <div class="podium"><canvas aria-label="3D-uitvoering van ${esc(o[1])}"></canvas><p class="muted" role="status">Laden…</p></div><p class="muted">${esc(o[2].map(q=>OEF.spieren[q[0]]).join(", "))}</p>
+  <div class="controls"><button class="button" data-w="pauze">Pauze</button><button class="button" data-w="traag" aria-pressed="false">Langzaam</button></div>`;
+  d.addEventListener("cancel",e=>{e.preventDefault();uitvSluit()});d.addEventListener("click",e=>{if(e.target===d)uitvSluit()});
+  document.body.appendChild(d);d.autofocus=true;if(d.showModal)d.showModal();else d.setAttribute("open","");
+  const zeg=t=>{const p=d.querySelector("[role=status]");p.textContent=t;p.hidden=!t};
+  try{
+    const m=await import("./speler/speler.js");if(z.weg)return;
+    const kl=getComputedStyle(document.documentElement).getPropertyValue("--data-1").trim();
+    z.p=new m.ExercisePlayer(d.querySelector("canvas"),{data:OEF_BASIS,accent:kl||"#26A3EE",background:null});
+    await z.p.load(oid,"male",(o[3]||o[2].map(q=>q[0])).map(i=>o[2].find(q=>q[0]===i)[1]/100));if(z.weg)return;zeg("");
+  }catch(x){if(!z.weg)zeg("De uitvoering laden lukt nu niet. Controleer je internet en probeer het opnieuw.");return}
+  d.querySelector("[data-w=pauze]").onclick=e=>{if(z.p.playing){z.p.pause();e.target.textContent="Afspelen"}else{z.p.play();e.target.textContent="Pauze"}};
+  d.querySelector("[data-w=traag]").onclick=e=>{const t=z.p.speed===1;z.p.speed=t?.4:1;e.target.setAttribute("aria-pressed",t)};
+}
+/* opruimen: tekenlus, bestanden en videogeheugen gaan meteen weg */
+function uitvSluit(){const z=UITV;if(!z)return;UITV=null;z.weg=true;if(z.p)try{z.p.dispose()}catch(e){}z.p=null;z.d.remove()}
+addEventListener("pagehide",uitvSluit);
+
 /* ================= VIEWS ================= */
 function ck(id){return `<button class="ck ${isDone(id)?"on":""}${isDone(id)&&lastTog===id?" pop":""}" role="checkbox" aria-checked="${isDone(id)}" aria-label="Gedaan" onclick="toggleDone('${id}',event)">${ic(IC.ok)}</button>`}
 function durParts(d){const m=String(d||"").match(/^([\d–~,.\-]+)\s*(min|uur|km|u)?$/i);return m?[m[1],(m[2]||"")]:[String(d||""),""]}
@@ -763,7 +880,7 @@ function lgRefresh(id){
 }
 function lgToggle(id){
   if(lgOpen.has(id))lgOpen.delete(id);else lgOpen.add(id);
-  const p=document.getElementById(id+"p");if(p){p.hidden=!lgOpen.has(id);p.parentNode.classList.toggle("open",!p.hidden);p.previousElementSibling.setAttribute("aria-expanded",!p.hidden)}
+  const p=document.getElementById(id+"p");if(p){p.hidden=!lgOpen.has(id);p.parentNode.classList.toggle("open",!p.hidden);p.previousElementSibling.setAttribute("aria-expanded",!p.hidden);if(!p.hidden)oefLaad().then(oefToon,()=>{})}
 }
 const lgAuto=new Set(),lgAsked=new Set();
 function lgHints(id){
@@ -820,7 +937,7 @@ function lgAdd(id){
 }
 function exportLog(){
   const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({cadenceLog:1,log:S.log,names:S.names,tijden:S.wt},null,1)],{type:"application/json"}));
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({cadenceLog:1,log:S.log,names:S.names,tijden:S.wt,vervangen:S.va},null,1)],{type:"application/json"}));
   a.download="cadence-logboek-"+iso(today0())+".json";document.body.appendChild(a);a.click();a.remove();
 }
 function importLog(inp){
@@ -837,6 +954,7 @@ function importLog(inp){
       });
       if(o.names&&typeof o.names==='object')Object.keys(o.names).forEach(k=>{if(typeof o.names[k]==='string')S.names[k]=o.names[k]});
       if(o.tijden&&typeof o.tijden==='object')Object.keys(o.tijden).forEach(k=>{const w=o.tijden[k];if(w&&w.s>0)S.wt[k]=w});
+      if(o.vervangen&&typeof o.vervangen==='object')Object.keys(o.vervangen).forEach(k=>{const l=o.vervangen[k];if(Array.isArray(l)&&l.every(q=>q&&typeof q.n==='string'&&typeof q.d==='string'))S.va[k]=l});
       save();render();toast(n+" logs geladen");
     }catch(e){tell("Dit is geen geldig logboek.")}
   };
@@ -845,10 +963,11 @@ function importLog(inp){
 /* dichtgeklapt: oefening, sets en vorige keer. Uitleg en logboek staan achter een tik */
 function exRow(e){
   const plyo=isPlyo(e),key=lgKey(e),id=lgId(key),open=lgOpen.has(id),sr=e[3]+" × "+e[4];
+  OEFE[id]=e;
   if(!plyo)LG[id]={key,n:lgN(e),name:String(e[1])};RUST[id]=[rustSec(e[6]),String(e[1])];
   const s=plyo?{t:"Bekijk uitleg",dim:1}:lgSummary(id);
-  return `<div class="exw${open?" open":""}${!plyo&&lgFull(id)?" klaar":""}"><button class="row ex" aria-expanded="${open}" onclick="lgToggle('${id}')"><span class="badge">${num(e[0])}${ic(IC.ok)}</span><span class="vul"><span class="nm">${esc(e[1])}${e[8]?` <i class="tag">Aangepast</i>`:""}</span><span class="muted lgs${s.ok?" good":""}${s.dim?" dim":""}" id="${id}s">${esc(komma(s.t))}</span></span><span class="number sr${sr.length>12?" lang":""}">${esc(sr)}</span>${ic(IC.d,"pijl")}</button>
-  <div class="lg" id="${id}p" ${open?"":"hidden"}><div class="lgi"><b>${esc([e[5],e[6]?"Rust "+e[6]:""].filter(Boolean).join(" · "))}</b><span class="muted">${esc(e[2])}</span>${e[7]?`<p class="muted">${esc(e[7])}</p>`:""}${plyo&&rustSec(e[6])&&S.rt?`<button class="button rknop" onclick="rustStart('${id}')">Start rust</button>`:""}</div>${plyo?"":`<div id="${id}b">${lgPanel(id)}</div>`}</div></div>`;
+  return `<div class="exw${open?" open":""}${!plyo&&lgFull(id)?" klaar":""}"><button class="row ex" aria-expanded="${open}" onclick="lgToggle('${id}')"><span class="badge">${num(e[0])}${ic(IC.ok)}</span><span class="vul"><span class="nm">${esc(e[1])}${e[9]?` <i class="tag">Aangepast</i>`:""}${e.o?`<span class="muted">Vervangt: ${esc(e.o)}</span>`:""}</span><span class="muted lgs${s.ok?" good":""}${s.dim?" dim":""}" id="${id}s">${esc(komma(s.t))}</span></span><span class="number sr${sr.length>12?" lang":""}">${esc(sr)}</span>${ic(IC.d,"pijl")}</button>
+  <div class="lg" id="${id}p" ${open?"":"hidden"}><div class="lgi"><b>${esc([e[5],e[6]?"Rust "+e[6]:""].filter(Boolean).join(" · "))}</b><span class="muted">${esc(e[2])}</span>${e[7]?`<p class="muted">${esc(e[7])}</p>`:""}${plyo&&rustSec(e[6])&&S.rt?`<button class="button rknop" onclick="rustStart('${id}')">Start rust</button>`:""}<div class="oefk" id="${id}k">${oefKnoppen(id)}</div></div>${plyo?"":`<div id="${id}b">${lgPanel(id)}</div>`}</div></div>`;
 }
 function banHtml(s){return s.ban&&s.ban.length?`<section class="card ban"><h2 class="label">Deze periode</h2>${s.ban.map(x=>`<p>${esc(x)}</p>`).join("")}</section>`:""}
 const dayTxt=s=>DAYS[effDay(s)]+(effDay(s)!==s.day?" (was "+DAYS[s.day].toLowerCase()+")":"");
@@ -939,7 +1058,8 @@ function viewInfo(){
   ${gzKaart()}
   <section class="card"><h2 class="label">Rusttimer</h2>${seg("Rusttimer",[[0,"Uit"],[1,"Stil"],[2,"Met geluid"]],S.rt,"setRt")}<p class="muted">Start vanzelf als je een set afvinkt, met de rust uit je schema. Je scherm blijft tijdens de rust aan.</p></section>
   <section class="card"><h2 class="label">Weergave</h2><p class="muted">Thema</p>${seg("Thema",[["auto","Automatisch"],["light","Licht"],["dark","Donker"]],S.theme,"setTheme")}<p class="muted">Tekstgrootte</p>${seg("Tekstgrootte",[[0,"Normaal"],[1,"Groot"],[2,"Extra groot"]],S.size,"setSize")}</section>
-  ${secs}</div></div>`;
+  ${secs}
+  <section class="card"><h2 class="label">3D-oefeningen</h2><p class="muted">De uitvoeringen en spieren komen uit <a href="https://github.com/cihataykas/talktofit-3d-exercises" target="_blank" rel="noopener">TalktoFit 3D Exercises</a> van Mustafa Cihat Aykaş. De apparaten komen uit <a href="https://github.com/devteamdrew/gym3d" target="_blank" rel="noopener">gym3d</a> van devteamdrew en de 3D-weergave uit three.js. Alle drie onder de MIT-licentie. <a href="speler/LICENTIES.txt" target="_blank" rel="noopener">Lees de licenties</a>.</p></section></div></div>`;
 }
 
 /* ================= AGENDA (.ics) ================= */
@@ -1031,7 +1151,7 @@ function normPlan(o){
   if(!o||typeof o!=="object")throw "Dit is geen schema.";
   if(!Array.isArray(o.cardio)||!Array.isArray(o.kracht))throw "Het schema mist de lijsten ‘cardio’ en ‘kracht’.";
   const str=x=>x==null?"":String(x);
-  const ex=a=>Array.from({length:8},(_,i)=>str((a||[])[i]));
+  const ex=a=>{const r=Array.from({length:8},(_,i)=>str((a||[])[i])),id=str((a||[])[8]);if(/^[a-z0-9-]{2,80}$/.test(id))r.push(id);return r};
   const used=new Set();
   const id=(s,pre,i)=>{let v=str(s.id);if(!v.startsWith(pre))v=pre+(v||i);while(used.has(v))v+="x";used.add(v);return v};
   const day=s=>{const d=parseInt(s.day);if(!(d>=0&&d<=6))throw "Sessie ‘"+str(s.title)+"’ heeft geen geldige dag (0 = maandag … 6 = zondag).";return d};
@@ -1089,7 +1209,7 @@ function loadPlanObj(o){
 function importText(t){let o;try{o=JSON.parse(t)}catch(e){tell("Dit is geen geldig schema (JSON).");return}loadPlanObj(o)}
 function importFile(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importText(r.result);r.readAsText(f);inp.value=""}
 function resetStart(){ask("Startdatum wissen?","De periode wordt weer leeg tot je een nieuwe datum kiest.","Wissen",()=>{S.start="";save();render();toast("Startdatum gewist")},1)}
-function resetDone(){ask("Alle afvinkingen wissen?","Alle gedane sessies worden weer leeg.","Wissen",()=>{S.done={};S.fx={};S.mv={};S.kz={};save();render();toast("Afvinkingen gewist")},1)}
+function resetDone(){ask("Alle afvinkingen wissen?","Alle gedane sessies worden weer leeg.","Wissen",()=>{S.done={};S.fx={};S.mv={};S.kz={};S.vd={};save();render();toast("Afvinkingen gewist")},1)}
 function resetLog(){ask("Het hele logboek wissen?","Al je gelogde sets en je progressie verdwijnen. Dit kan niet ongedaan worden gemaakt.","Wissen",()=>{S.log={};S.names={};S.wt={};save();render();toast("Logboek gewist")},1)}
 function resetPlan(){ask("Standaard schema herstellen?","Je geladen schema wordt vervangen door het standaard schema.","Herstellen",()=>{S.plan=null;save();render();toast("Standaard schema hersteld")},1)}
 /* ================= PROGRESSIE ================= */
@@ -1199,7 +1319,7 @@ function nav(v,id){
 }
 /* de Terug-knop werkt direct op onze eigen stapel; de browsergeschiedenis blijft alleen voor de systeem-terugknop (Android) */
 function back(){popStack()}
-function popStack(){if(stack.length>1){stack.pop();render("bck");window.scrollTo(0,0)}}
+function popStack(){if(UITV)return uitvSluit();if(stack.length>1){stack.pop();render("bck");window.scrollTo(0,0)}}
 window.addEventListener("popstate",popStack);
 function activeTab(){const v=stack[0].v;return v==="schema"?"info":TABS.some(x=>x[0]===v)?v:"home"}
 const TABS=[["home","Overzicht"],["volledig","Schema"],["progressie","Progressie"],["info","Info"]];
@@ -1243,7 +1363,7 @@ applyPrefs();if(!plekTerug())render("tab");rustTik();gzStraks();
 document.addEventListener("pointerdown",()=>{if(S.rust&&S.rt===2&&!rustAc)try{rustAc=new (window.AudioContext||window.webkitAudioContext)();rustAc.resume();rustWake()}catch(e){}},{passive:true});
 if(S.rust)rustWake();
 /* Escape gaat op pc terug; een open venster sluit eerst */
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.getElementById("dlg")&&stack.length>1&&!e.target.closest("input,textarea,select"))back()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.getElementById("dlg")&&!UITV&&stack.length>1&&!e.target.closest("input,textarea,select"))back()});
 /* veeggebaren: terug (vanaf de linkerrand) en dag wisselen op het overzicht */
 (function(){
   let x0=0,y0=0,t0=0,ok=false,inStrip=false;

@@ -157,6 +157,16 @@ details.blk[open] > summary .pijl, .open > .row .pijl { transform: rotate(180deg
 .lgi .rknop { justify-self: start; margin-top: 8px; }
 @media (min-width: 760px) { #rust { bottom: 24px; } .rustend .page { padding-bottom: 120px; } }
 
+/* Uitvoering en vervangen */
+.oefk { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .oefk:empty { display: none; } .oefk .button { flex: 1 1 auto; padding: 0 12px; }
+.ex .nm .muted { display: block; }
+.vvkop { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .vvkop h3 { margin: 0; overflow-wrap: anywhere; } .vvkop .button { flex: none; min-height: 44px; }
+.dlg h4.label { margin: 20px 0 4px; } .vvzoek { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0; } .vvzoek .field { width: 100%; } .velden .number { flex: none; }
+.velden .vul { overflow-wrap: anywhere; } #vvr > p { margin: 10px 0 0; } .card a { color: inherit; }
+dialog.card.uitv { width: min(560px, calc((100vw - 16px) / var(--z, 1))); max-height: calc(94vh / var(--z, 1)); padding: 16px; } .uitv > .muted { margin: 0; }
+.podium { position: relative; margin: 12px 0; } .podium canvas { display: block; width: 100%; height: min(58vh, 520px); touch-action: none; } .podium p { position: absolute; inset: 0; display: grid; place-content: center; padding: 0 24px; text-align: center; }
+.uitv .controls { margin-top: 12px; } .uitv .controls .button { flex: 1; } .uitv [aria-pressed=true] { background: var(--text); color: var(--bg); }
+
 /* Cardiosessie en losse rijen met uitleg */
 .cijfers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .cijfers .card { display: grid; gap: 8px; align-content: space-between; } .cijfers .label { color: var(--muted); } .cijfers .number { font-size: 20px; line-height: 24px; } .cijfers .breed { grid-column: 1 / -1; }
 .stap { padding: 11px 0; } .stap + .stap, .kv + .stap, .stap + .kv { border-top: 1px solid var(--line); } .stap .label { color: var(--muted); } .stap p { margin-top: 3px !important; }
