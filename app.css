@@ -69,7 +69,7 @@ button.row + button.row { border-top: 1px solid var(--line); }
   .ingeklapt .topbar { transform: translate3d(0, calc(env(safe-area-inset-top) - 100%), 0); } .ingeklapt .topbar > * { opacity: 0; pointer-events: none; }
 }
 .topbar:has(.merk) { grid-template-columns: auto minmax(8px, 1fr) auto; }
-.merk { display: flex; align-items: center; gap: 10px; } .merk img { display: block; border-radius: 7px; } .merk .label, .merk .muted { display: block; }
+.merk { display: flex; align-items: center; gap: 10px; } .merk .logo { width: 28px; height: 28px; background: var(--text); -webkit-mask: url("logo.png") center/contain no-repeat; mask: url("logo.png") center/contain no-repeat; } .merk .label, .merk .muted { display: block; }
 .periode { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 8px 4px 14px; border: 0; border-radius: 10px; background: var(--track); color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .periode b { display: block; font-weight: 600; } .periode .icon { width: 16px; height: 16px; }
 .back { min-height: 44px; } .back.actie { padding: 0 16px; }
@@ -182,6 +182,7 @@ details.blk[open] > summary .pijl, .open > .row .pijl { transform: rotate(180deg
 .uitleg { display: flex; gap: 16px; margin-top: 14px; } .uitleg i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; } .uitleg .n { background: var(--action); } .uitleg .p { background: var(--track); } .uitleg .d { border: 1.5px dashed var(--muted); }
 .card > .controls { margin-top: 14px; } .grid .controls .button { flex: 1 1 auto; } .card > .label + .controls { margin-top: 0; }
 .bestand { position: relative; overflow: hidden; } .bestand input { position: absolute; inset: 0; opacity: 0; font-size: 0; cursor: pointer; } .bestand:focus-within { outline: 2px solid var(--action); outline-offset: 3px; }
+.koppel { display: flex; gap: 8px; margin-top: 12px; } .koppel .field { flex: 1; } .koppel .button { flex: none; }
 ul { margin: 0; padding-left: 18px; } li + li { margin-top: 10px; }
 .lkop { padding-top: 16px; margin-bottom: 4px !important; }
 .kiesveld { display: grid; gap: 6px; } .card .kiesveld { margin: 14px 0; } .card .kiesveld + .controls { margin: 0 0 14px; }

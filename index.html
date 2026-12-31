@@ -349,7 +349,7 @@ function fxSet(id,i,d){const L=S.fx[dk(id)];if(L){L[i]=d;L.sort();save();render(
 function fxAdd(id,day){
   id=id||$("#fxs").value;const d=day||$("#fxd").value,k=dk(id);
   (S.fx[k]=S.fx[k]||[]).push(d);S.fx[k].sort();
-  if(d===iso(today0()))wtStop(id);
+  if(d===iso(today0()))wtStop(id);gzStraks();
   lastTog=id;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
   fxClean();save();dlgClose();render();
 }
@@ -414,7 +414,7 @@ function toggleDone(id,ev){
     if(isDone(id)||weekKey()!==iso(monday(today0())))return fxForm(id);
     fxAdd(id,iso(today0()));toast("Gedaan vandaag","Andere dag",()=>{if(isDone(id))fxForm(id)});return;
   }
-  if(S.done[k])delete S.done[k];else{S.done[k]=1;wtStop(id);lastTog=id;if(home)toast(byId(id).title+" gedaan","Ongedaan maken",()=>{delete S.done[k];save();render()});try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+  if(S.done[k])delete S.done[k];else{S.done[k]=1;wtStop(id);gzStraks();lastTog=id;if(home)toast(byId(id).title+" gedaan","Ongedaan maken",()=>{delete S.done[k];save();render()});try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
   const lim=new Date(today0());lim.setDate(lim.getDate()-400);const ls=iso(lim);
   Object.keys(S.wt).forEach(k=>{if(k.slice(0,10)<ls)delete S.wt[k]});
   Object.keys(S.done).forEach(k=>{if(k.split("|")[0]<ls)delete S.done[k]});
@@ -511,7 +511,7 @@ function viewBar(){
   if(c.v==="periode")return terug+"<span></span><span></span>";
   if(c.v==="schema")return terug+"<span></span><span></span>";
   const p=ctx(),u=PLAN().gebruiker||"";
-  return `<div class="merk"><img src="icon-192.png" alt="" width="30" height="30"><span><span class="label">Cadence</span>${u?`<span class="muted">${esc(u)}</span>`:""}</span></div><span></span><button class="periode" onclick="nav('periode')"><span><b>${esc(!p.has?"Startdatum instellen":voorStart()?baseWeek().note:pLabel())}</b>${p.has&&p.note&&!voorStart()?`<span class="muted">${esc(p.note)}</span>`:""}</span>${ic(IC.n)}</button>`;
+  return `<div class="merk"><i class="logo"></i><span><span class="label">Cadence</span>${u?`<span class="muted">${esc(u)}</span>`:""}</span></div><span></span><button class="periode" onclick="nav('periode')"><span><b>${esc(!p.has?"Startdatum instellen":voorStart()?baseWeek().note:pLabel())}</b>${p.has&&p.note&&!voorStart()?`<span class="muted">${esc(p.note)}</span>`:""}</span>${ic(IC.n)}</button>`;
 }
 const lgFull=id=>{const {key,n}=LG[id],en=lgEntry(key,false);return !!en&&en.s.filter(lgOk).length>=Math.max(n,en.s.length)};
 const dKop=s=>`<div class="dkop"><span class="label" style="color:${kleur(s)}">${esc(isK(s)?"Kracht":s.type||"Cardio")}</span><h1>${esc(s.title)}</h1><p class="muted">${dayTxt(s)} · ${esc([(s.when||"").toLowerCase(),s.sub].filter(Boolean).join(" · "))}</p></div>`;
@@ -610,6 +610,64 @@ function wtZet(id,v){
   else if(wtLoopt(s,w))w.s=Date.now()-m*6e4;else w.e=w.s+m*6e4;
   save();dlgClose();render();
 }
+
+/* ================= GEZONDHEIDSAPP =================
+   Stuurt gelogde sets naar de eigen Cloudflare van de gebruiker (koppeling/worker.js in cadence-gezondheid).
+   De koppelcode staat bewust in een eigen sleutel en nooit in S: zo kan hij niet in een export of deel-link komen.
+   Per maand gaat altijd de hele maand mee; opnieuw sturen kan dus geen kwaad. Een lege maand gaat nooit mee, want die zou wissen wat er staat. */
+const GZ_KEY=KEY+".gezondheid";
+const gzLees=()=>{try{const q=JSON.parse(localStorage.getItem(GZ_KEY));return q&&q.adres&&q.code?q:null}catch(e){return null}};
+const gzBewaar=o=>{try{localStorage.setItem(GZ_KEY,JSON.stringify(o))}catch(e){}};
+let gzBezig=false;
+function gzCode(t){const m=String(t).trim().match(/^cadence:(https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev)\/?#([\x21-\x7e]{32,300})$/);return m?{adres:m[1],code:m[2]}:null}
+function gzMaand(maand){
+  const D={};
+  Object.keys(S.log).forEach(k=>(S.log[k]||[]).forEach(en=>{
+    if(!en||typeof en.d!=="string"||!en.d.startsWith(maand+"-"))return;
+    const s=(en.s||[]).filter(lgOk).map(q=>[parseFloat(String(q[0]).replace(",","."))||0,parseInt(q[1])||0]).filter(q=>q[0]>=0&&q[0]<=2000&&q[1]>=1&&q[1]<=1000).slice(0,40);
+    if(s.length)(D[en.d]=D[en.d]||[]).push({n:progName(k).slice(0,120),s});
+  }));
+  return Object.keys(D).sort().map(d=>{
+    const ms=Object.keys(S.wt).filter(k=>k.startsWith(d+"|")).reduce((a,k)=>{const w=S.wt[k];return a+Math.max(0,(w.e||w.l||w.s)-w.s)},0),min=Math.round(ms/6e4);
+    return{d,min:min>0?Math.min(1440,min):null,oef:D[d].slice(0,60)};
+  });
+}
+const gzMaanden=()=>{const n=today0(),v=new Date(n.getFullYear(),n.getMonth()-1,1);return[v,n].map(d=>iso(d).slice(0,7))};
+const GZ_FOUT={toegang:"De koppelcode klopt niet meer. Koppel opnieuw.",opslag:"In Cloudflare ontbreekt de opslag met de naam KRACHT.",instellen:"Je programma in Cloudflare is nog niet helemaal ingesteld.",onbekend:"Je programma in Cloudflare is een oude versie. Plak de nieuwste code erin.",vorm:"De gezondheidsapp accepteert deze gegevens niet."};
+/* stuurt alleen maanden die veranderd zijn: deze en de vorige, zodat een training van de 31e niet achterblijft */
+async function gzStuur(sluit,nu){
+  let g=gzLees();if(!g||gzBezig)return false;gzBezig=true;let goed=true;
+  try{
+    for(const m of gzMaanden()){
+      const l=gzMaand(m),t=JSON.stringify({trainingen:l});if(!l.length||(!nu&&(g.weg||{})[m]===t))continue;
+      const r=await fetch(g.adres+"/kracht?maand="+m,{method:"PUT",body:t,keepalive:!!sluit&&t.length<6e4,credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store",headers:{Authorization:"Bearer "+g.code,"Content-Type":"application/json"}});
+      let j={};try{j=await r.json()}catch(e){}
+      const n=gzLees();if(!n||n.code!==g.code)return false; // intussen ontkoppeld of opnieuw gekoppeld
+      if(!r.ok||!j.goed)throw Object.assign(Error(),{zin:GZ_FOUT[j.fout]||"Versturen lukte niet ("+r.status+"). Cadence probeert het later opnieuw."});
+      g=n;g.weg=Object.assign({},Object.fromEntries(Object.entries(g.weg||{}).filter(x=>gzMaanden().includes(x[0]))),{[m]:t});g.laatst=Date.now();g.fout="";gzBewaar(g);
+    }
+    if(g.fout){g.fout="";gzBewaar(g)}
+  }catch(e){goed=false;const n=gzLees();if(n&&n.code===g.code){n.fout=e.zin||"Geen verbinding. Cadence probeert het later opnieuw.";gzBewaar(n)}}
+  finally{gzBezig=false;if(cur().v==="info"&&!document.getElementById("dlg")&&!/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||""))render()}
+  return goed;
+}
+const gzStraks=()=>{if(gzLees())setTimeout(()=>gzStuur(),800)};
+async function gzKoppel(){
+  const el=$("#gz"),c=gzCode(el.value);
+  if(!c){toast("Dit is geen koppelcode uit je gezondheidsapp");return}
+  el.value="";el.blur();gzBewaar(Object.assign(c,{weg:{},laatst:0,fout:""}));render();
+  if(await gzStuur())toast("Gekoppeld met je gezondheidsapp");
+}
+async function gzNu(){if(await gzStuur(false,true))toast("Verstuurd")}
+function gzWeg(){ask("Gezondheidsapp ontkoppelen?","De koppelcode wordt van dit toestel gewist. Wat al verstuurd is, blijft in je eigen Cloudflare staan.","Ontkoppelen",()=>{localStorage.removeItem(GZ_KEY);render();toast("Ontkoppeld")},1)}
+function gzKaart(){
+  const g=gzLees();
+  if(!g)return `<section class="card"><h2 class="label">Gezondheidsapp</h2><p class="muted">Laat je krachttraining meetellen in Cadence Gezondheid. Kies daar bij Instellingen "Koppel met Cadence" en plak de code hier.</p><div class="koppel"><input class="field" id="gz" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Koppelcode" aria-label="Koppelcode"><button class="button" onclick="gzKoppel()">Koppelen</button></div></section>`;
+  const d=g.laatst?new Date(g.laatst):null;
+  return `<section class="card"><h2 class="label">Gezondheidsapp</h2><p><span class="status" data-state="${g.fout?"error":"on"}">${g.fout?"Niet verstuurd":"Gekoppeld"}</span></p><p class="muted" style="margin-top:6px">${esc(g.fout||(d?"Laatst verstuurd op "+fmtD(iso(d))+" om "+pad(d.getHours())+":"+pad(d.getMinutes()):"Er zijn deze maand nog geen sets om te versturen."))}</p><div class="controls"><button class="button" onclick="gzNu()">Nu versturen</button><button class="button quiet stop" onclick="gzWeg()">Ontkoppelen</button></div></section>`;
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)gzStuur(true);else gzStraks()});
+addEventListener("pagehide",()=>gzStuur(true));
 
 /* ================= VIEWS ================= */
 function ck(id){return `<button class="ck ${isDone(id)?"on":""}${isDone(id)&&lastTog===id?" pop":""}" role="checkbox" aria-checked="${isDone(id)}" aria-label="Gedaan" onclick="toggleDone('${id}',event)">${ic(IC.ok)}</button>`}
@@ -878,6 +936,7 @@ function viewInfo(){
   <button class="row" onclick="calDialog()"><span class="vul">Zet schema in agenda<span class="muted">Sessies als afspraken voor Apple Agenda, met herinnering</span></span>${ic(IC.n)}</button></section>
   <section class="card"><h2 class="label">Sessies inplannen</h2>${seg("Sessies inplannen",[[0,"Vaste dagen"],[1,"Flexibel"]],S.flex?1:0,"setFlex")}<p class="muted">${S.flex?"Flexibel: je doet de sessies van de week op de dag die jou uitkomt. Je ziet wat nog moet en wat klaar is. Doe je er meer dan gepland, dan staat dat erbij, bijvoorbeeld 3/2.":"Vaste dagen: elke sessie staat op een vaste dag van de week."}</p></section>
   <section class="card"><h2 class="label">Logboek</h2><p class="muted">${Object.keys(S.log).length} oefeningen gelogd · bewaar een back-up</p><div class="controls"><button class="button" onclick="exportLog()">Logboek exporteren</button><label class="button bestand">Logboek importeren<input type="file" accept=".json,application/json" onchange="importLog(this)"></label></div></section>
+  ${gzKaart()}
   <section class="card"><h2 class="label">Rusttimer</h2>${seg("Rusttimer",[[0,"Uit"],[1,"Stil"],[2,"Met geluid"]],S.rt,"setRt")}<p class="muted">Start vanzelf als je een set afvinkt, met de rust uit je schema. Je scherm blijft tijdens de rust aan.</p></section>
   <section class="card"><h2 class="label">Weergave</h2><p class="muted">Thema</p>${seg("Thema",[["auto","Automatisch"],["light","Licht"],["dark","Donker"]],S.theme,"setTheme")}<p class="muted">Tekstgrootte</p>${seg("Tekstgrootte",[[0,"Normaal"],[1,"Groot"],[2,"Extra groot"]],S.size,"setSize")}</section>
   ${secs}</div></div>`;
@@ -1159,7 +1218,7 @@ function render(mode){
   lastTog=null;wkAni=null;
   if(c.v==="volledig"){const s=$(".wks"),el=s&&s.querySelector(".on");if(el)s.scrollLeft=el.offsetLeft-s.clientWidth/2+el.offsetWidth/2}
 }
-applyPrefs();render("tab");rustTik();
+applyPrefs();render("tab");rustTik();gzStraks();
 /* Escape gaat op pc terug; een open venster sluit eerst */
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.getElementById("dlg")&&stack.length>1&&!e.target.closest("input,textarea,select"))back()});
 /* veeggebaren: terug (vanaf de linkerrand) en dag wisselen op het overzicht */

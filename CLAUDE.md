@@ -5,6 +5,7 @@ Bij een bestaande app: alle functies, opgeslagen gegevens en sneltoetsen blijven
 
 Deze app:
 - index.html bevat alle code; app.css is de enige eigen stijl. FUNCTIELIJST.md is de controlelijst.
-- Dit is een testversie: opslag `cadence.nieuw.v1` en cache `cadence-nieuw-1`. De echte app gebruikt `hybride.state.v1`; daar mag de testversie alleen uit lezen.
+- Dit is een testversie: opslag `cadence.nieuw.v1` en cache `cadence-nieuw-2`. De echte app gebruikt `hybride.state.v1`; daar mag de testversie alleen uit lezen.
 - Na goedkeuring: zet KEY en BRON in index.html terug naar `hybride.state.v1`, en haal "nieuw" uit de titel, manifest.json en sw.js. Laat sw.js alleen eigen kopieën opruimen, want alle apps delen één webadres.
 - fonts/ bevat gelicentieerde fonts. De eigenaar heeft op 25 december 2026 gekozen om deze app mét fonts online te zetten. Neem ze niet over in andere projecten zonder dat na te vragen.
+- De koppelcode voor Cadence Gezondheid staat in `cadence.nieuw.v1.gezondheid` en nooit in S, export of deel-link. Het formaat hoort bij `koppeling/worker.js` in cadence-gezondheid.
