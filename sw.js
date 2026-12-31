@@ -1,14 +1,28 @@
-/* Haalt altijd eerst de nieuwste versie op en valt zonder internet terug op de laatste kopie.
-   Op dit webadres draaien meer apps: ruim daarom alleen eigen kopieën op. */
-const CACHE="cadence-nieuw-2";
-const FILES=["./","index.html","style.css","app.css","charts.js","fonts/ProximaNova-Semibold.ttf","fonts/ProximaNova-Bold.ttf","fonts/DINPro-Bold.otf","manifest.json","icon-192.png","icon-512.png","icon-180.png","logo.png"];
+/* Opent altijd meteen vanaf het toestel en kijkt op de achtergrond of er iets nieuws is. iOS gooit web-apps vaak uit het
+   geheugen; zo hoef je tussen twee sets niet op internet te wachten. Op dit webadres draaien meer apps: ruim alleen eigen kopieën op. */
+const CACHE="cadence-nieuw-3";
+const CODE=["index.html","style.css","app.css","charts.js","manifest.json","logo.png"];
+const FILES=["./",...CODE,"fonts/ProximaNova-Semibold.ttf","fonts/ProximaNova-Bold.ttf","fonts/DINPro-Bold.otf","icon-192.png","icon-512.png","icon-180.png"];
 /* elk bestand apart: ontbreekt er een font, dan werkt de rest toch zonder internet */
-self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>c.add(f).catch(()=>{})))).then(()=>self.skipWaiting()))});
+self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>c.add(new Request(f,{cache:"reload"})).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("cadence-nieuw-")&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+/* alles of niets: pas als elk codebestand binnen is, wordt de kopie vervangen. Zo passen de bestanden altijd bij elkaar */
+let bezig=null;
+const werkBij=()=>bezig||(bezig=(async()=>{
+  const c=await caches.open(CACHE),nieuw=await Promise.all(CODE.map(f=>fetch(f,{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error(f);return r})));
+  let anders=false;
+  for(let i=0;i<CODE.length;i++){
+    const oud=await c.match(CODE[i]),a=await nieuw[i].clone().text(),b=oud?await oud.text():"";
+    if(a!==b){anders=true;await c.put(CODE[i],nieuw[i].clone());if(!i)await c.put("./",nieuw[i].clone())}
+  }
+  if(anders)(await self.clients.matchAll()).forEach(k=>k.postMessage("nieuw"));
+})().catch(()=>{}).finally(()=>{bezig=null}));
 self.addEventListener("fetch",e=>{
   if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin)return;
-  e.respondWith(
-    fetch(e.request).then(r=>{if(r.ok){const c=r.clone();e.waitUntil(caches.open(CACHE).then(ch=>ch.put(e.request,c)))}return r})
-      .catch(async()=>{const c=await caches.open(CACHE);return await c.match(e.request)||(e.request.mode==="navigate"?await c.match("index.html"):undefined)||Response.error()})
-  );
+  const open=e.request.mode==="navigate";
+  if(open)e.waitUntil(new Promise(r=>setTimeout(r,1500)).then(werkBij));
+  e.respondWith((async()=>{
+    const c=await caches.open(CACHE),h=await c.match(open?"index.html":e.request);if(h)return h;
+    const r=await fetch(e.request);if(r.ok&&!open)e.waitUntil(c.put(e.request,r.clone()));return r;
+  })().catch(()=>Response.error()));
 });

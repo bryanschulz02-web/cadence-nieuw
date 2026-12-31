@@ -1218,7 +1218,30 @@ function render(mode){
   lastTog=null;wkAni=null;
   if(c.v==="volledig"){const s=$(".wks"),el=s&&s.querySelector(".on");if(el)s.scrollLeft=el.offsetLeft-s.clientWidth/2+el.offsetWidth/2}
 }
-applyPrefs();render("tab");rustTik();gzStraks();
+/* ================= VERDERGAAN WAAR JE WAS =================
+   iOS gooit een web-app op de achtergrond vaak uit het geheugen. Welk scherm, welke oefeningen open stonden en hoe ver je was
+   gescrold staat daarom apart opgeslagen (niet in S). Geldt dezelfde dag, tot vier uur na het verlaten. */
+const PLEK_KEY=KEY+".scherm";
+function plekBewaar(){try{localStorage.setItem(PLEK_KEY,JSON.stringify({t:Date.now(),d:iso(today0()),stack,viewOff,selDay,open:[...lgOpen],dicht:[...blkClosed],gevraagd:[...lgAsked],y:Math.round(scrollY)}))}catch(e){}}
+function plekTerug(){
+  let p=null;try{p=JSON.parse(localStorage.getItem(PLEK_KEY))}catch(e){}
+  if(!p||p.d!==iso(today0())||Date.now()-p.t>144e5||location.hash.startsWith("#schema=")||!Array.isArray(p.stack)||!p.stack.length)return false;
+  if(!p.stack.every(x=>x&&(["detail","periode","schema"].includes(x.v)||TABS.some(t=>t[0]===x.v))))return false;
+  stack=p.stack;viewOff=parseInt(p.viewOff)||0;selDay=p.selDay>=0&&p.selDay<=6?p.selDay:todayIdx;
+  (p.open||[]).forEach(x=>lgOpen.add(x));(p.dicht||[]).forEach(x=>blkClosed.add(x));(p.gevraagd||[]).forEach(x=>lgAsked.add(x));
+  try{
+    refresh();if(cur().v==="detail"){wkOverride=cur().wk!=null?cur().wk:null;refresh();const s=byId(cur().id);if(!s||s.opties){stack=[{v:"home"}]}}
+    render();
+  }catch(e){stack=[{v:"home"}];viewOff=0;selDay=todayIdx;return false}
+  try{history.scrollRestoration="manual"}catch(e){}
+  balkY=p.y||0;scrollTo(0,p.y||0);requestAnimationFrame(()=>scrollTo(0,p.y||0));return true;
+}
+addEventListener("pagehide",plekBewaar);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)plekBewaar()});
+applyPrefs();if(!plekTerug())render("tab");rustTik();gzStraks();
+/* na herladen mag er pas weer geluid na een tik; zet dat bij de eerste aanraking klaar als er nog een rust loopt */
+document.addEventListener("pointerdown",()=>{if(S.rust&&S.rt===2&&!rustAc)try{rustAc=new (window.AudioContext||window.webkitAudioContext)();rustAc.resume();rustWake()}catch(e){}},{passive:true});
+if(S.rust)rustWake();
 /* Escape gaat op pc terug; een open venster sluit eerst */
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.getElementById("dlg")&&stack.length>1&&!e.target.closest("input,textarea,select"))back()});
 /* veeggebaren: terug (vanaf de linkerrand) en dag wisselen op het overzicht */
@@ -1245,7 +1268,12 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.getElemen
   try{history.replaceState(null,"",location.pathname)}catch(e){}
   try{loadPlanObj(JSON.parse(await unpack(code)))}catch(e){tell("Deze schema-link is ongeldig of onvolledig.")}
 })();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+  /* nieuwe versie klaar: alleen vanzelf herladen als je net opent en nergens mee bezig bent, anders pas bij de volgende keer openen */
+  let geraakt=false;addEventListener("pointerdown",()=>{geraakt=true},{once:true,passive:true});
+  navigator.serviceWorker.addEventListener("message",e=>{if(e.data==="nieuw"&&!geraakt&&stack.length===1&&!S.rust&&!document.getElementById("dlg")&&performance.now()<15000){plekBewaar();location.reload()}});
+}
 
 
 </script>
