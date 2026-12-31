@@ -351,7 +351,7 @@ function fxAdd(id,day){
   id=id||$("#fxs").value;const d=day||$("#fxd").value,k=dk(id);
   (S.fx[k]=S.fx[k]||[]).push(d);S.fx[k].sort();
   if(d===iso(today0()))wtStop(id);gzStraks();
-  lastTog=id;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+  lastTog=id;tril(12)
   fxClean();save();dlgClose();render();
 }
 function fxDel(id,i){const k=dk(id);if(S.fx[k]){S.fx[k].splice(i,1);if(!S.fx[k].length)delete S.fx[k]}save();dlgClose();render()}
@@ -415,7 +415,7 @@ function toggleDone(id,ev){
     if(isDone(id)||weekKey()!==iso(monday(today0())))return fxForm(id);
     fxAdd(id,iso(today0()));toast("Gedaan vandaag","Andere dag",()=>{if(isDone(id))fxForm(id)});return;
   }
-  if(S.done[k])delete S.done[k];else{S.done[k]=1;wtStop(id);gzStraks();lastTog=id;if(home)toast(byId(id).title+" gedaan","Ongedaan maken",()=>{delete S.done[k];save();render()});try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
+  if(S.done[k])delete S.done[k];else{S.done[k]=1;wtStop(id);gzStraks();lastTog=id;if(home)toast(byId(id).title+" gedaan","Ongedaan maken",()=>{delete S.done[k];save();render()});tril(12)}
   const lim=new Date(today0());lim.setDate(lim.getDate()-400);const ls=iso(lim);
   Object.keys(S.wt).forEach(k=>{if(k.slice(0,10)<ls)delete S.wt[k]});
   Object.keys(S.done).forEach(k=>{if(k.split("|")[0]<ls)delete S.done[k]});
@@ -426,11 +426,13 @@ function toggleDone(id,ev){
 const $=s=>document.querySelector(s);
 /* eigen dialogen (confirm/alert werken niet overal, bv. in voorvertoningen) */
 let dlgFn=null;
-function dlgClose(){const d=document.getElementById("dlg");if(d)d.remove()}
+function dlgClose(v,van){const d=document.getElementById("dlg");if(d){d.removeAttribute("id");bladUit(d,v,van)}}
 function dlg(html){
-  dlgClose();const d=document.createElement("dialog");d.id="dlg";d.className="card";d.innerHTML=`<div class="dlg">${html}</div>`;
+  /* staat er al een venster, dan wisselt alleen de inhoud */
+  const er=document.getElementById("dlg");if(er){er.innerHTML=`<div class="dlg">${html}</div>`;er.scrollTop=0;return}
+  const d=document.createElement("dialog");d.id="dlg";d.className="card";d.innerHTML=`<div class="dlg">${html}</div>`;
   d.addEventListener("click",e=>{if(e.target===d)dlgClose()});d.addEventListener("cancel",e=>{e.preventDefault();dlgClose()});
-  document.body.appendChild(d);d.autofocus=true;if(d.showModal)d.showModal();else d.setAttribute("open","");
+  document.body.appendChild(d);d.autofocus=true;if(d.showModal)d.showModal();else d.setAttribute("open","");bladIn(d);bladSleep(d,dlgClose);
 }
 function ask(title,text,ok,fn,danger){dlgFn=fn;dlg(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="controls"><button class="button" onclick="dlgClose()">Annuleren</button><button class="button ${danger?"stop":"primary"}" onclick="dlgOk()">${esc(ok)}</button></div>`)}
 function dlgOk(){const f=dlgFn;dlgFn=null;dlgClose();if(f)f()}
@@ -448,9 +450,9 @@ function offRange(){const b=baseWeek();if(!b.has)return[0,0];return[Math.min(0,1
 function weekStep(n){
   const r=offRange(),v=Math.max(r[0],Math.min(r[1],viewOff+n));
   if(v===viewOff)return false;
-  viewOff=v;wkAni=n>0?"nxt":"prv";render();return true;
+  glijdNaar(S.flex?[".nu"]:[".strip",".nu"],n>0?1:-1,()=>{if(!telefoon())wkAni=n>0?"nxt":"prv";viewOff=v;render()});return true;
 }
-function weekHome(){if(viewOff){wkAni=viewOff>0?"prv":"nxt";viewOff=0;render()}}
+function weekHome(){if(viewOff){const n=viewOff>0?-1:1;glijdNaar(S.flex?[".nu"]:[".strip",".nu"],n,()=>{if(!telefoon())wkAni=n>0?"nxt":"prv";viewOff=0;render()})}}
 function rangeTxt(){
   const a=dateOf(0),b=dateOf(6),M=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
   return a.getMonth()===b.getMonth()?`${a.getDate()} – ${b.getDate()} ${M[b.getMonth()]}`:`${a.getDate()} ${M[a.getMonth()].slice(0,3)} – ${b.getDate()} ${M[b.getMonth()].slice(0,3)}`;
@@ -533,7 +535,7 @@ function trendTeken(el,ser,si){
   const n=ser.length,mid=Math.round((lo+hi)/2),X=i=>n<2?300:30+i*270/(n-1),Y=v=>84-(v-lo)/(hi-lo)*80;
   Charts.trend(el,{label:"Geschat 1RM over tijd",values:ser.map(x=>x.v),labels:ser.map((x,i)=>i===0||i===n-1?dShort(x.d):""),min:lo,max:hi,guides:[hi,mid,lo]});
   const step=n>1?270/(n-1):60,x=X(si).toFixed(1);
-  $(el).firstChild.insertAdjacentHTML("beforeend",`<g class="punten">${ser.map((s,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(s.v).toFixed(1)}" r="2"/>`).join("")}</g><path class="kies" d="M${x} 4V84"/><circle class="kiesring" cx="${x}" cy="${Y(ser[si].v).toFixed(1)}" r="6"/>${ser.map((s,i)=>`<rect x="${(X(i)-step/2).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="92" fill="transparent" onclick="progSel(${i})" style="cursor:pointer"/>`).join("")}`);
+  (typeof el==="string"?$(el):el).firstChild.insertAdjacentHTML("beforeend",`<g class="punten">${ser.map((s,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(s.v).toFixed(1)}" r="2"/>`).join("")}</g><path class="kies" d="M${x} 4V84"/><circle class="kiesring" cx="${x}" cy="${Y(ser[si].v).toFixed(1)}" r="6"/>${ser.map((s,i)=>`<rect x="${(X(i)-step/2).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="92" fill="transparent" onclick="progSel(${i})" style="cursor:pointer"/>`).join("")}`);
 }
 function weekVolume(key){
   const m0=monday(today0()),W=Array.from({length:8},(_,i)=>{const d=new Date(m0);d.setDate(d.getDate()-7*(7-i));return{k:iso(d),name:d.getDate()+"/"+(d.getMonth()+1),v:0}});
@@ -771,7 +773,7 @@ async function uitvToon(oid,naam){
   <div class="podium"><canvas aria-label="3D-uitvoering van ${esc(o[1])}"></canvas><p class="muted" role="status">Laden…</p></div><p class="muted">${esc(o[2].map(q=>OEF.spieren[q[0]]).join(", "))}</p>
   <div class="controls"><button class="button" data-w="pauze">Pauze</button><button class="button" data-w="traag" aria-pressed="false">Langzaam</button></div>`;
   d.addEventListener("cancel",e=>{e.preventDefault();uitvSluit()});d.addEventListener("click",e=>{if(e.target===d)uitvSluit()});
-  document.body.appendChild(d);d.autofocus=true;if(d.showModal)d.showModal();else d.setAttribute("open","");
+  document.body.appendChild(d);d.autofocus=true;if(d.showModal)d.showModal();else d.setAttribute("open","");bladIn(d);bladSleep(d,uitvSluit);
   const zeg=t=>{const p=d.querySelector("[role=status]");p.textContent=t;p.hidden=!t};
   try{
     const m=await import("./speler/speler.js");if(z.weg)return;
@@ -783,7 +785,7 @@ async function uitvToon(oid,naam){
   d.querySelector("[data-w=traag]").onclick=e=>{const t=z.p.speed===1;z.p.speed=t?.4:1;e.target.setAttribute("aria-pressed",t)};
 }
 /* opruimen: tekenlus, bestanden en videogeheugen gaan meteen weg */
-function uitvSluit(){const z=UITV;if(!z)return;UITV=null;z.weg=true;if(z.p)try{z.p.dispose()}catch(e){}z.p=null;z.d.remove()}
+function uitvSluit(v,van){const z=UITV;if(!z)return;UITV=null;z.weg=true;if(z.p)try{z.p.dispose()}catch(e){}z.p=null;bladUit(z.d,+v||0,+van||0)}
 addEventListener("pagehide",uitvSluit);
 
 /* ================= VIEWS ================= */
@@ -816,7 +818,7 @@ function flexList(){
   ${!todo.length?`<div class="card leeg">${ic(IC.ok)}<h3>Alles gedaan</h3><p class="muted">Alle sessies van deze week zijn klaar. Een extra sessie kan altijd.</p></div>`:""}
   <button class="button breed" onclick="fxForm(null)">Extra sessie toevoegen</button>`;
 }
-function selectDay(i){selDay=i;render()}
+function selectDay(i){if(i===selDay)return;glijdNaar([".nu"],i>selDay?1:-1,()=>{selDay=i;render()})}
 function viewHome(){
   const r=PLAN().rust||{},list=dayList(selDay),d=dateOf(selDay),dl=dayLoadEff(selDay),ms=missedList();
   const today=!viewOff&&selDay===todayIdx,first=today?list.find(s=>!isDone(s.id)):null;
@@ -880,7 +882,7 @@ function lgRefresh(id){
 }
 function lgToggle(id){
   if(lgOpen.has(id))lgOpen.delete(id);else lgOpen.add(id);
-  const p=document.getElementById(id+"p");if(p){p.hidden=!lgOpen.has(id);p.parentNode.classList.toggle("open",!p.hidden);p.previousElementSibling.setAttribute("aria-expanded",!p.hidden);if(!p.hidden)oefLaad().then(oefToon,()=>{})}
+  const p=document.getElementById(id+"p");if(p){p.hidden=!lgOpen.has(id);p.parentNode.classList.toggle("open",!p.hidden);p.previousElementSibling.setAttribute("aria-expanded",!p.hidden);if(!p.hidden&&telefoon()){const h=p.offsetHeight;p.animate(veer(0,1,0,.34,1).map(q=>({height:q*h+"px",opacity:klem(q*1.4),overflow:"hidden"})),{duration:360})}if(!p.hidden)oefLaad().then(oefToon,()=>{})}
 }
 const lgAuto=new Set(),lgAsked=new Set();
 function lgHints(id){
@@ -913,9 +915,9 @@ function lgTick(id,i,btn){
     if(s[1]==="")s[1]=h[1];
     wi.value=String(s[0]).replace(".",",");ri.value=s[1];
     if(s[1]===""){s[2]=0;save();toast("Vul eerst je reps in");ri.focus();return}
-    s[2]=1;try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}
+    s[2]=1;tril(10)
   }
-  btn.classList.toggle("on",!!s[2]);
+  btn.classList.toggle("on",!!s[2]);btn.classList.toggle("pop",!!s[2]);
   S.names[key]=name;if(s[2])setKlaar(id,i);else rustGezien.delete(a);save();lgRefresh(id);lgHints(id);lgCheck();
 }
 /* alle sets van de sessie gelogd: vraag of de sessie klaar is */
@@ -1304,6 +1306,137 @@ function toonBalk(){document.documentElement.classList.remove("ingeklapt","onder
   addEventListener("touchstart",e=>{balkVinger=e.touches[0].clientY},{passive:true});
   addEventListener("touchmove",e=>{const d=e.touches[0].clientY-balkVinger;if(d<-2&&scrollY>=eind()-1)kant(true);else if(d>2&&scrollY<=0)kant(false)},{passive:true});
 })();
+/* ================= BEWEGING =================
+   Zelfde aanpak als Cadence Gezondheid: alles volgt de vinger, veert uit met de snelheid die je meegaf en is te onderbreken.
+   De staat verandert altijd meteen; alleen het beeld beweegt na. Op pc en bij "Verminder beweging" blijft het bij een korte vervaging. */
+const rustig=matchMedia("(prefers-reduced-motion: reduce)"),telefoon=()=>innerWidth<760&&!rustig.matches&&!!document.body.animate;
+const klem=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),zm=()=>[1,1.12,1.25][S.size]||1;
+/* in Safari zelf doet iOS de terugveeg; als app op het beginscherm doen wij het, zonder browsergeschiedenis */
+const IOS_APP=navigator.standalone===true,IOS_TAB=navigator.standalone===false;
+function veer(van,naar,v,respons,demping){
+  const w=2*Math.PI/respons,a=van-naar,uit=[],d=w*Math.sqrt(Math.max(0,1-demping*demping));
+  const x=demping>=1?t=>naar+(a+(v+w*a)*t)*Math.exp(-w*t):t=>naar+Math.exp(-demping*w*t)*(a*Math.cos(d*t)+(v+demping*w*a)/d*Math.sin(d*t));
+  let stil=0;for(let i=0;i<90&&stil<4;i++){const q=x(i/60);uit.push(q);stil=Math.abs(q-naar)<.001?stil+1:0}
+  uit.push(naar);return uit;
+}
+/* lagen: [element, p => stijl]; één veer stuurt ze samen aan, buiten de rekendraad om */
+let beweegt=null;
+const zetLaag=(lagen,p)=>{document.documentElement.classList.add("beweegt");lagen.forEach(([e,f])=>Object.assign(e.style,f(p)))};
+const rondAf=()=>{if(beweegt)beweegt.stop()};
+function speel(lagen,van,naar,o){
+  o=Object.assign({v:0,respons:.38,demping:1},o);const punten=veer(van,naar,o.v,o.respons,o.demping),duration=(punten.length-1)*1000/60;
+  const an=lagen.map(([e,f])=>e.animate(punten.map(f),{duration,fill:"both"}));let af=false;
+  const taak={stop(){if(af)return;af=true;if(beweegt===taak)beweegt=null;if(o.klaar)o.klaar();lagen.forEach(([e,f])=>Object.keys(f(naar)).forEach(k=>{e.style[k]=""}));an.forEach(a=>a.cancel());if(!beweegt)document.documentElement.classList.remove("beweegt")}};
+  document.documentElement.classList.add("beweegt");beweegt=taak;an[0].onfinish=taak.stop;setTimeout(taak.stop,duration+150);return taak; // ook klaar als de app op de achtergrond ging
+}
+const maak=(cls,...k)=>{const d=document.createElement("div");d.className=cls;d.append(...k.filter(Boolean));return d};
+function kaal(n){[n,...n.querySelectorAll("[id],[onclick],.druk")].forEach(e=>{e.removeAttribute("id");e.removeAttribute("onclick");e.classList.remove("druk")});return n}
+function toneel(boven,...kids){const t=maak("toneel"+(boven?" boven":""),...kids);t.inert=true;t.setAttribute("aria-hidden","true");document.body.append(t);return t}
+/* stilstaand beeld van het scherm zoals het nu staat */
+function schermBeeld(){
+  const a=$("#app"),b=$("#bar"),dicht=document.documentElement.classList.contains("ingeklapt"),kn=$("#terug").firstChild,y=a.getBoundingClientRect().top/zm();
+  a.querySelectorAll("input,select").forEach(e=>{if(e.tagName==="INPUT")e.setAttribute("value",e.value)});
+  const p=kaal(a.cloneNode(true)),bar=kaal(b.cloneNode(true));p.style.top=y+"px";if(dicht)bar.style.visibility="hidden";
+  return maak("scherm",p,bar,kn&&maak("terugbeeld",kaal(kn.cloneNode(true))));
+}
+const X=p=>({transform:`translate3d(${p}%,0,0)`});
+/* p 0: het bovenste scherm staat rechts buiten beeld; p 1: het ligt er helemaal overheen */
+function erin(onder){
+  const w=maak("waas"),t=toneel(0,onder,w),a=$("#app"),b=$("#bar"),k=$("#terug");
+  const L=[[a,p=>X(100*(1-p))],[b,p=>X(100*(1-p))],[k,p=>({opacity:klem(p*2-1)})],[onder,p=>X(-28*p)],[w,p=>({opacity:.4*klem(p)})]];
+  a.classList.add("laag");zetLaag(L,0);speel(L,0,1,{klaar:()=>{a.classList.remove("laag");t.remove()}});
+}
+/* terug: het oude scherm ligt als beeld bovenop, het vorige staat er al onder */
+function eruit(boven){
+  const w=maak("waas"),t=toneel(1,w,boven),a=$("#app"),b=$("#bar");
+  return{lagen:[[boven,p=>X(100*(1-p))],[a,p=>X(-28*p)],[b,p=>X(-28*p)],[w,p=>({opacity:.4*klem(p)})]],weg:()=>t.remove()};
+}
+/* dag of week: oude delen schuiven weg, nieuwe erin, en wat eronder staat schuift mee */
+function glijd(delen,stap,doen){
+  const T=$(".thuis");if(!T)return null;const z=zm(),o=T.getBoundingClientRect(),st=$(".stand"),y0=st?st.getBoundingClientRect().top:0;
+  const oud=delen.map(q=>{const e=$(q);if(!e)return null;const b=e.getBoundingClientRect(),k=kaal(e.cloneNode(true));k.inert=true;Object.assign(k.style,{position:"absolute",left:(b.left-o.left)/z+"px",top:(b.top-o.top)/z+"px",width:b.width/z+"px",margin:0});return k});
+  if(doen()===false)return null;
+  const N=$(".thuis"),s2=$(".stand");if(!N)return null;N.classList.add("glijdt");const L=[];
+  delen.forEach((q,i)=>{const e=$(q);if(e)L.push([e,p=>X(stap*106*(1-p))]);if(oud[i]){N.append(oud[i]);L.push([oud[i],p=>X(-stap*106*p)])}});
+  if(s2){const d=(y0-s2.getBoundingClientRect().top)/z;if(Math.abs(d)<24){if(d)L.push([s2,p=>({transform:`translate3d(0,${d*(1-p)}px,0)`})])}else L.push([s2,p=>({opacity:klem(Math.abs(2*p-1)*1.5-.5),transform:`translate3d(0,${p<.5?d:0}px,0)`})]) /* groot verschil: kort vervagen in plaats van onder de kaarten door */}
+  return L.length?{lagen:L,weg:()=>{oud.forEach(k=>k&&k.remove());N.classList.remove("glijdt")}}:(oud.forEach(k=>k&&k.remove()),null);
+}
+function glijdNaar(delen,stap,doen){
+  if(!telefoon()||cur().v!=="home"||sleep){doen();return}
+  rondAf();const g=glijd(delen,stap,doen);if(g){zetLaag(g.lagen,0);speel(g.lagen,0,1,{klaar:g.weg})}
+}
+/* tril: Android met vibrate; op de iPhone geeft een schakelaar soms een tikje */
+let trilEl=null;
+function tril(ms){
+  try{if(navigator.vibrate){navigator.vibrate(ms);return}if(IOS_APP||IOS_TAB){if(!trilEl){trilEl=document.createElement("label");trilEl.className="tril";trilEl.setAttribute("aria-hidden","true");trilEl.innerHTML='<input type="checkbox" switch tabindex="-1">';document.body.append(trilEl)}trilEl.click()}}catch(e){}
+}
+/* indrukken: kaarten en knoppen geven mee onder je vinger, rijen lichten op */
+(function(){
+  const K=".hero,.sess,.button,.back,.tap,.dy,.periode,.segment button,.tabs a,.lc,.ck,button.row,.wses,summary,.wk,.dagknop,.wissel";let druk=null,w=0;
+  const los=()=>{clearTimeout(w);if(druk)druk.classList.remove("druk");druk=null};
+  addEventListener("pointerdown",e=>{if(!sleep)rondAf();los();const k=e.target.closest&&e.target.closest(K);if(!k||k.disabled)return;druk=k;w=setTimeout(()=>k.classList.add("druk"),e.pointerType==="touch"?45:0)},true);
+  addEventListener("pointerup",()=>{const k=druk;if(!k)return;clearTimeout(w);k.classList.add("druk");druk=null;setTimeout(()=>k.classList.remove("druk"),90)});
+  addEventListener("pointercancel",los);window.drukLos=los;
+})();
+/* vegen */
+let sleep=null;
+const rek=(d,max)=>Math.sign(d)*(1-1/(Math.abs(d)*.55/max+1))*max;
+function snelheid(s,as){const l=s.spoor,b=l[l.length-1],a=l.find(q=>b.t-q.t<90)||l[0];return performance.now()-b.t>80||b.t===a.t?0:(b[as]-a[as])/(b.t-a.t)*1000}
+function sleepTerug(s){
+  const weg=stack[stack.length-1],y=scrollY,g=eruit(schermBeeld());let p=1;stack.pop();render("still");scrollTo(0,cur().y||0);zetLaag(g.lagen,1);
+  s.volg=dx=>{p=klem(1-dx/innerWidth);zetLaag(g.lagen,p)};
+  s.eind=af=>{const v=-snelheid(s,"x")/innerWidth,terug=!af&&p+v*.18<.5;speel(g.lagen,p,terug?0:1,{v:klem(v,-6,6),respons:.36,klaar:()=>{if(!terug){stack.push(weg);render("still");scrollTo(0,y)}g.weg()}})};
+}
+function sleepDag(s,dx){
+  const stap=dx<0?1:-1,oud=[selDay,viewOff],r=offRange(),week=s.strook||S.flex,kan=v=>v>=r[0]&&v<=r[1];
+  let n=selDay,v=viewOff;if(week)v+=stap;else{n+=stap;if(n>6){n=0;v++}else if(n<0){n=6;v--}}
+  if(!kan(v)){const L=[[$(".nu"),q=>({transform:`translate3d(${q*120}px,0,0)`})]];let q=0;s.volg=d=>{q=rek(d,120)/120;zetLaag(L,q)};s.eind=()=>speel(L,q,0);return}
+  const g=glijd(week&&!S.flex?[".strip",".nu"]:[".nu"],stap,()=>{selDay=n;viewOff=v;render()});if(!g){s.volg=()=>{};s.eind=()=>{};return}
+  let p=0;zetLaag(g.lagen,0);s.volg=d=>{p=klem(-stap*d/innerWidth);zetLaag(g.lagen,p)};
+  s.eind=af=>{const w=-stap*snelheid(s,"x")/innerWidth,door=!af&&p+w*.18>.5;speel(g.lagen,p,door?1:0,{v:klem(w,-6,6),respons:.36,klaar:()=>{g.weg();if(!door){selDay=oud[0];viewOff=oud[1];render()}}})};
+}
+(function(){
+  /* luisteren op het element zelf: tijdens het vegen wordt het scherm vervangen, en een los element geeft niets meer door aan document */
+  let af=null;
+  const los=e=>{if(af)af();const s=sleep;if(!s)return;sleep=null;if(s.soort)s.eind(e.type==="touchcancel"||e.type==="touchstart")};
+  document.addEventListener("touchstart",e=>{
+    if(sleep){los(e);return}if(e.touches.length>1||!telefoon()||!e.target.closest||!e.target.closest("#app"))return;
+    const t=e.touches[0],v=cur().v,diep=stack.length>1;if(!diep&&v!=="home")return;
+    if(diep&&(t.clientX>innerWidth/2||(IOS_TAB&&t.clientX<30)))return;
+    if(!(diep&&t.clientX<28)&&e.target.closest("textarea,input,select,.wks"))return;
+    sleep={x:t.clientX,y:t.clientY,diep,strook:!!e.target.closest(".wkbar,.strip"),spoor:[{x:t.clientX,y:t.clientY,t:performance.now()}]};
+    const d=e.target;d.addEventListener("touchmove",volg,{passive:false});d.addEventListener("touchend",los);d.addEventListener("touchcancel",los);
+    af=()=>{af=null;d.removeEventListener("touchmove",volg);d.removeEventListener("touchend",los);d.removeEventListener("touchcancel",los)};
+  },{passive:true});
+  function volg(e){
+    const s=sleep;if(!s)return;const t=e.touches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;
+    if(!s.soort){
+      if(Math.abs(dx)<8&&Math.abs(dy)<8)return;
+      if(Math.abs(dx)<=Math.abs(dy)*1.2||(s.diep&&dx<0)){sleep=null;return}
+      if(e.cancelable)e.preventDefault();
+      drukLos();rondAf();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();s.x=t.clientX;s.y=t.clientY;(s.diep?sleepTerug:sleepDag)(s,dx);s.soort=true;
+    }
+    if(e.cancelable)e.preventDefault();
+    s.spoor.push({x:t.clientX,y:t.clientY,t:performance.now()});if(s.spoor.length>12)s.spoor.shift();s.volg(t.clientX-s.x);
+  }
+})();
+/* vensters komen op telefoon van onderen, zoals een blad in iOS; omlaag trekken sluit */
+const Y=p=>({transform:`translate3d(0,${p}%,0)`});
+function bladIn(d){if(telefoon()){rondAf();d.animate(veer(100,0,0,.42,1).map(Y),{duration:560,fill:"backwards"})}}
+function bladUit(d,v,van){
+  const h=d.offsetHeight||1,y=scrollY;if(!telefoon()||!d.isConnected){d.remove();return}
+  if(d.close)d.close();d.classList.add("weg");d.setAttribute("open","");d.inert=true;scrollTo(0,y); // zonder modaal kun je meteen verder tikken
+  const a=d.animate(veer(van||0,105,klem((v||0)/h*100,0,900),.34,1).map(Y),{duration:380,fill:"forwards"});a.onfinish=()=>d.remove();setTimeout(()=>d.remove(),600);
+}
+function bladSleep(d,dicht){
+  let s=null;const los=e=>{const q=s;s=null;if(!q||!q.aan)return;const v=snelheid(q,"y"),p=q.p;d.style.transform="";if(e.type!=="touchcancel"&&(p>110||v>650&&p>8))dicht(v,p/(d.offsetHeight||1)*100);else d.animate(veer(p,0,0,.36,1).map(q=>({transform:`translate3d(0,${q}px,0)`})),{duration:420})};
+  d.addEventListener("touchstart",e=>{const t=e.touches[0];if(!telefoon()||e.touches.length>1||e.target.closest("canvas,input,select,textarea"))return;s={x:t.clientX,y:t.clientY,p:0,boven:d.scrollTop<=0,spoor:[{y:t.clientY,t:performance.now()}]}},{passive:true});
+  d.addEventListener("touchmove",e=>{if(!s)return;const t=e.touches[0],dy=t.clientY-s.y;if(!s.aan){if(Math.abs(dy)<8&&Math.abs(t.clientX-s.x)<8)return;if(!s.boven||dy<0||Math.abs(t.clientX-s.x)>dy){s=null;return}s.aan=true;s.y=t.clientY;drukLos()}
+    if(e.cancelable)e.preventDefault();s.p=Math.max(0,t.clientY-s.y);s.spoor.push({y:t.clientY,t:performance.now()});if(s.spoor.length>12)s.spoor.shift();d.style.transform=`translate3d(0,${s.p/zm()}px,0)`},{passive:false});
+  d.addEventListener("touchend",los);d.addEventListener("touchcancel",los);
+}
+/* toetsenbord: het blad schuift erboven */
+if(window.visualViewport){const f=()=>{const v=visualViewport,k=innerHeight-v.height-v.offsetTop;document.documentElement.style.setProperty("--kb",(k>80&&telefoon()?k/zm():0)+"px")};visualViewport.addEventListener("resize",f);visualViewport.addEventListener("scroll",f)}
 /* ================= NAVIGATIE ================= */
 let stack=[{v:"home"}],hist=false;
 function cur(){return stack[stack.length-1]}
@@ -1311,19 +1444,28 @@ function nav(v,id){
   if(v==="home"&&cur().v==="home"&&viewOff){weekHome();return}
   $("#toast").classList.remove("on");
   const tab=TABS.some(x=>x[0]===v);
+  /* nog een tik op de tab waar je al bent: naar boven, zoals in iOS */
+  if(tab&&stack.length===1&&cur().v===v&&scrollY>40){scrollTo({top:0,behavior:rustig.matches?"auto":"smooth"});return}
+  rondAf();const onder=!tab&&telefoon()?schermBeeld():null;cur().y=Math.round(scrollY);
   let wk=v==="detail"&&wkOverride!=null?wkOverride:undefined;
   if(wk===baseWeek().raw){wk=undefined;viewOff=0} // huidige week: gewoon loggen, afvinken en verplaatsen
   if(tab)stack=[{v}];else stack.push({v,id,wk});
-  try{history.pushState(null,"");hist=true}catch(e){}
-  render(tab?"tab":"fwd");window.scrollTo(0,0);
+  if(!IOS_APP)try{history.pushState(null,"");hist=true}catch(e){}
+  render(tab?"tab":onder?"still":"fwd");window.scrollTo(0,0);if(onder)erin(onder);
 }
 /* de Terug-knop werkt direct op onze eigen stapel; de browsergeschiedenis blijft alleen voor de systeem-terugknop (Android) */
 function back(){popStack()}
-function popStack(){if(UITV)return uitvSluit();if(stack.length>1){stack.pop();render("bck");window.scrollTo(0,0)}}
+function popStack(e){
+  if(UITV)return uitvSluit();if(stack.length<2)return;
+  rondAf();const zelf=!(e&&IOS_TAB)&&telefoon(),g=zelf?eruit(schermBeeld()):null; // in Safari heeft iOS de beweging al getoond
+  stack.pop();render(zelf?"still":"bck");window.scrollTo(0,cur().y||0);
+  if(g){zetLaag(g.lagen,1);speel(g.lagen,1,0,{klaar:g.weg})}
+}
 window.addEventListener("popstate",popStack);
 function activeTab(){const v=stack[0].v;return v==="schema"?"info":TABS.some(x=>x[0]===v)?v:"home"}
 const TABS=[["home","Overzicht"],["volledig","Schema"],["progressie","Progressie"],["info","Info"]];
 function render(mode){
+  if(beweegt)rondAf();
   const c0=cur();
   if(c0.v==="volledig"&&c0.wk==null){const r=period();c0.wk=Math.max(1,Math.min(Math.max(1,totalWeeks()),r.has?r.abs:1))}
   wkOverride=c0.wk!=null?c0.wk:null;
@@ -1366,8 +1508,8 @@ if(S.rust)rustWake();
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.getElementById("dlg")&&!UITV&&stack.length>1&&!e.target.closest("input,textarea,select"))back()});
 /* veeggebaren: terug (vanaf de linkerrand) en dag wisselen op het overzicht */
 (function(){
-  let x0=0,y0=0,t0=0,ok=false,inStrip=false;
-  document.addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();inStrip=!!e.target.closest(".wkbar,.strip");ok=e.touches.length===1&&!e.target.closest("textarea,input,select")},{passive:true});
+  let x0=0,y0=0,t0=0,ok=false,inStrip=false; // alleen voor tablets; op telefoon volgt alles de vinger
+  document.addEventListener("touchstart",e=>{if(telefoon()){ok=false;return}const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();inStrip=!!e.target.closest(".wkbar,.strip");ok=e.touches.length===1&&!e.target.closest("textarea,input,select")},{passive:true});
   document.addEventListener("touchend",e=>{
     if(!ok)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
     if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.5||Date.now()-t0>700)return;

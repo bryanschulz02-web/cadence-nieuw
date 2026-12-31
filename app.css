@@ -3,7 +3,8 @@
    - Zijmarge 16 px in plaats van 24 px op telefoon: de velden om sets te loggen moeten breed genoeg zijn voor je duim.
    - Kleuren van het lichte thema staan twee keer: één keer voor "Licht" en één keer voor "Automatisch".
    - Weekstrook met zeven dagen op telefoon in plaats van alleen een stepper: een dag kiezen blijft één tik.
-   - De bovenbalk klapt op telefoon in bij omlaag scrollen, zoals in Cadence Gezondheid; op pc scrolt hij mee. De knop Terug blijft in beeld. */
+   - De bovenbalk klapt op telefoon in bij omlaag scrollen, zoals in Cadence Gezondheid; op pc scrolt hij mee. De knop Terug blijft in beeld.
+   - Vensters komen op telefoon van onderen als blad, en schermen volgen de vinger, zoals in iOS; op pc en bij minder beweging niet. */
 :root {
   --data-1: #26A3EE;             /* kracht */
   --data-2: var(--trend-1);      /* cardio */
@@ -212,10 +213,28 @@ dialog.card { width: min(440px, calc((100vw - 32px) / var(--z, 1))); max-height:
 #toast button { min-height: 48px; margin: 0 -8px 0 6px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* Beweging */
-@keyframes f { from { opacity: 0; transform: translateY(6px); } } @keyframes fwd { from { opacity: 0; transform: translateX(22px); } } @keyframes bck { from { opacity: 0; transform: translateX(-22px); } } @keyframes pop { 0% { transform: scale(.8); } 55% { transform: scale(1.16); } }
+@keyframes f { from { opacity: 0; transform: scale(.985); } } @keyframes fwd { from { opacity: 0; transform: translateX(22px); } } @keyframes bck { from { opacity: 0; transform: translateX(-22px); } } @keyframes pop { 0% { transform: scale(.8); } 55% { transform: scale(1.16); } }
 #app { overflow-x: clip; } .fade { animation: f .3s cubic-bezier(.2, .7, .2, 1); } .fwd > .fade { animation-name: fwd; } .bck > .fade { animation-name: bck; } .still > .fade { animation: none; }
-.sl-nxt { animation: fwd .28s cubic-bezier(.2, .8, .2, 1); } .sl-prv { animation: bck .28s cubic-bezier(.2, .8, .2, 1); } .ck.pop .icon { animation: pop .32s ease; }
-@media (prefers-reduced-motion: reduce) { .topbar, .topbar > * { transition: none; } .fade, .sl-nxt, .sl-prv, .ck.pop .icon { animation: none !important; } .icon.pijl { transition: none; } }
+.sl-nxt { animation: fwd .28s cubic-bezier(.2, .8, .2, 1); } .sl-prv { animation: bck .28s cubic-bezier(.2, .8, .2, 1); } .ck.pop .icon, .lc.pop .icon { animation: pop .32s ease; }
+@media (prefers-reduced-motion: reduce) { .topbar, .topbar > * { transition: none; } .fade, .sl-nxt, .sl-prv, .ck.pop .icon, .lc.pop .icon, #rust { animation: none !important; } .druk { scale: none !important; } .icon.pijl { transition: none; } }
+
+/* Schermen die over elkaar schuiven; zie BEWEGING in index.html */
+.toneel { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; } .toneel.boven { z-index: 3; }
+.scherm { position: absolute; inset: 0; overflow: hidden; background: var(--bg); will-change: transform; } .scherm > .page { position: absolute; left: 0; width: 100%; min-height: 100%; background: linear-gradient(180deg, var(--bg-top) 0, var(--bg) 380px) no-repeat var(--bg); animation: none; } .scherm .fade { animation: none; }
+.scherm > .topbar { position: absolute; inset: 0 0 auto; transform: none !important; } .scherm > .topbar > * { opacity: 1 !important; } .terugbeeld .back { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + 4px); left: 16px; }
+.waas { position: absolute; inset: 0; background: #000; opacity: 0; } .laag { position: relative; z-index: 2; } .beweegt, .beweegt body { overflow-x: clip; } .thuis { position: relative; } .glijdt > * { will-change: transform; }
+.tril { position: fixed; left: -99px; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+/* Indrukken */
+.hero, .sess, .button, .back, .tap, .dy, .periode, .segment button, .lc, .ck, .wk { transition: scale .42s cubic-bezier(.3, 1.6, .5, 1), background-color .25s, color .25s; } .tabs a .icon { transition: scale .42s cubic-bezier(.3, 1.9, .5, 1); } button.row, .wses, summary, .wissel, .dagknop { transition: opacity .3s; }
+.druk:is(.hero, .sess) { scale: .975; } .druk:is(.button, .back, .periode, .segment button) { scale: .955; } .druk:is(.tap, .dy, .lc, .ck, .wk) { scale: .9; } .tabs a.druk .icon { scale: .84; } .druk:is(button.row, .wses, summary, .wissel, .dagknop) { opacity: .5; }
+.druk, .tabs a.druk .icon { transition-duration: .1s !important; }
+@media (max-width: 759px) {
+  dialog.card, dialog.card.uitv { width: 100%; max-width: none; margin: auto 0 var(--kb, 0px); max-height: calc((92vh - var(--kb, 0px)) / var(--z, 1)); border-radius: 20px 20px 0 0; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+  dialog.card.uitv { padding: 22px 16px max(16px, env(safe-area-inset-bottom)); } dialog.card::before { content: ""; position: absolute; top: 7px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--track); } .dlg { padding-top: 26px; }
+  dialog.card::backdrop { animation: schijn .3s; } dialog.weg { position: fixed; inset: auto 0 0; z-index: 30; pointer-events: none; }
+  #rust { animation: omhoog .42s cubic-bezier(.2, .9, .25, 1); }
+}
+@keyframes schijn { from { opacity: 0; } } @keyframes omhoog { from { opacity: 0; transform: translateY(90px); } }
 
 /* Tablet en pc: eigen indeling */
 @media (min-width: 760px) {
